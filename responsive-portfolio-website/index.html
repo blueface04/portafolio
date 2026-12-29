@@ -34,10 +34,11 @@
   </header>
 
   <!-- Enjambre de partículas: toma la forma del elemento [data-shape] más cercano al centro de la pantalla -->
+  <canvas id="backdrop" aria-hidden="true"></canvas>
   <canvas id="swarm" aria-hidden="true"></canvas>
 
   <main id="main">
-    <section class="hero" id="inicio">
+    <section class="hero" id="inicio" data-bg="hero" data-stop>
       <div class="hero-face" data-shape="face"><img src="Images/perfil.jpg" alt="" /></div>
       <div class="hero-copy on-top">
         <h1><span>Josué</span> <span>Ramírez</span></h1>
@@ -49,9 +50,9 @@
       </div>
     </section>
 
-    <section class="projects" id="proyectos">
-      <h2 class="stretch on-top" data-en="Projects">Proyectos</h2>
-      <article class="project">
+    <section class="projects" id="proyectos" data-bg="night">
+      <article class="project first" data-stop>
+        <h2 class="stretch on-top" data-en="Projects">Proyectos</h2>
         <div class="project-copy">
           <div class="emblem" data-shape="dial"></div>
           <div class="on-top">
@@ -70,11 +71,11 @@
           </div>
         </div>
         <div class="screens on-top">
-          <img class="wide" src="Images/financontrol.webp" width="1600" height="1000" loading="lazy" alt="FinanControl en computadora" data-en-alt="FinanControl on desktop" />
-          <img class="phone" src="Images/financontrol-movil.webp" width="520" height="1125" loading="lazy" alt="FinanControl en el teléfono" data-en-alt="FinanControl on a phone" />
+          <img class="wide" src="Images/financontrol.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="FinanControl en computadora" data-en-alt="FinanControl on desktop" />
+          <img class="phone" src="Images/financontrol-movil.webp" width="520" height="1125" loading="lazy" decoding="async" alt="FinanControl en el teléfono" data-en-alt="FinanControl on a phone" />
         </div>
       </article>
-      <article class="project">
+      <article class="project flip" data-stop>
         <div class="project-copy">
           <div class="emblem" data-shape="bottle"></div>
           <div class="on-top">
@@ -92,11 +93,11 @@
           </div>
         </div>
         <div class="screens on-top">
-          <img class="wide" src="Images/dnunez.webp" width="1600" height="1000" loading="lazy" alt="D’Nuñez en computadora" data-en-alt="D’Nuñez on desktop" />
-          <img class="phone" src="Images/dnunez-movil.webp" width="520" height="1125" loading="lazy" alt="D’Nuñez en el teléfono" data-en-alt="D’Nuñez on a phone" />
+          <img class="wide" src="Images/dnunez.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="D’Nuñez en computadora" data-en-alt="D’Nuñez on desktop" />
+          <img class="phone" src="Images/dnunez-movil.webp" width="520" height="1125" loading="lazy" decoding="async" alt="D’Nuñez en el teléfono" data-en-alt="D’Nuñez on a phone" />
         </div>
       </article>
-      <article class="project">
+      <article class="project" data-stop>
         <div class="project-copy">
           <div class="emblem" data-shape="hanger"></div>
           <div class="on-top">
@@ -114,13 +115,13 @@
           </div>
         </div>
         <div class="screens on-top">
-          <img class="wide" src="Images/closet-de-dani.webp" width="1600" height="1000" loading="lazy" alt="El Closet de Dani en computadora" data-en-alt="El Closet de Dani on desktop" />
-          <img class="phone" src="Images/closet-de-dani-movil.webp" width="520" height="1125" loading="lazy" alt="El Closet de Dani en el teléfono" data-en-alt="El Closet de Dani on a phone" />
+          <img class="wide" src="Images/closet-de-dani.webp" width="1600" height="1000" loading="lazy" decoding="async" alt="El Closet de Dani en computadora" data-en-alt="El Closet de Dani on desktop" />
+          <img class="phone" src="Images/closet-de-dani-movil.webp" width="520" height="1125" loading="lazy" decoding="async" alt="El Closet de Dani en el teléfono" data-en-alt="El Closet de Dani on a phone" />
         </div>
       </article>
     </section>
 
-    <section class="about" id="sobre-mi">
+    <section class="about" id="sobre-mi" data-bg="violet" data-stop>
       <div class="photo" data-shape="frame">
         <img src="Images/perfil.jpg" width="1086" height="1448" alt="Retrato de Josué Ramírez" data-en-alt="Portrait of Josué Ramírez" />
         <canvas aria-hidden="true"></canvas>
@@ -136,7 +137,7 @@
       </div>
     </section>
 
-    <section class="skills" id="habilidades">
+    <section class="skills" id="habilidades" data-bg="cobalt" data-stop>
       <div class="stage on-top">
         <div class="stage-copy">
           <h2 class="stretch" data-en="How I build">Cómo construyo</h2>
@@ -146,8 +147,8 @@
             <button role="tab" id="tab-2" aria-controls="demo-panel" aria-selected="true">JavaScript</button>
           </div>
           <div class="step-text">
-            <p data-en="First, the structure. The content already makes sense, even without styling.">Primero, la estructura. El contenido ya se entiende, aunque todavía no tenga estilo.</p>
-            <p data-en="Then, the design. Colour, type and spacing give each thing its place.">Después, el diseño. Color, tipografía y espacio ponen cada cosa en su lugar.</p>
+            <p data-en="First, the structure: plain content with no design. Press “Say hello” to give it style.">Primero, la estructura: contenido puro, sin diseño. Toca “Saludar” para darle estilo.</p>
+            <p data-en="Then, the design: colour, type and spacing. Press “Say hello” to bring it to life.">Después, el diseño: color, tipografía y espacio. Toca “Saludar” para darle vida.</p>
             <p class="on" data-en="Last, the behaviour. Now the button responds: try it.">Al final, el comportamiento. Ahora el botón responde: pruébalo.</p>
           </div>
           <div class="code" aria-hidden="true">
@@ -181,7 +182,7 @@
       </div>
     </section>
 
-    <section class="services" id="servicios">
+    <section class="services" id="servicios" data-bg="night" data-stop>
       <h2 class="stretch on-top" data-en="Services">Servicios</h2>
       <div class="services-grid">
         <div class="service-icon" data-shape="screen"></div>
@@ -190,13 +191,12 @@
           <li><h3><button type="button" data-icon="pen" aria-expanded="false" data-en="Graphic design">Diseño gráfico</button></h3><div><p data-en="Logos, posters and visual pieces in line with your brand's identity.">Logos, afiches y piezas visuales alineados con la identidad de tu marca.</p></div></li>
           <li><h3><button type="button" data-icon="chart" aria-expanded="false" data-en="Digital marketing">Marketing digital</button></h3><div><p data-en="Social media and online advertising to reach your audience and attract more clients.">Redes sociales y publicidad en línea para llegar a tu público y atraer más clientes.</p></div></li>
           <li><h3><button type="button" data-icon="icons" aria-expanded="false" data-en="Icon design">Diseño de iconos</button></h3><div><p data-en="Simple, clear images that explain what your project needs at a glance.">Imágenes simples y claras que explican de un vistazo lo que tu proyecto necesita.</p></div></li>
-          <li><h3><button type="button" data-icon="camera" aria-expanded="false" data-en="Photography">Fotografía</button></h3><div><p data-en="Photos that tell the story of your brand or project.">Fotos que cuentan la historia de tu marca o proyecto.</p></div></li>
           <li><h3><button type="button" data-icon="search" aria-expanded="false">SEO</button></h3><div><p data-en="Better positions on search engines, so more people find you without relying on ads.">Mejor posición en los buscadores para que más personas te encuentren sin depender de anuncios.</p></div></li>
         </ul>
       </div>
     </section>
 
-    <section class="path" id="formacion">
+    <section class="path" id="formacion" data-bg="violet" data-stop>
       <h2 class="stretch on-top" data-en="Education">Formación</h2>
       <div class="path-grid">
         <div class="rail" data-shape="helix"></div>
@@ -209,7 +209,7 @@
       </div>
     </section>
 
-    <section class="contact" id="contacto">
+    <section class="contact" id="contacto" data-bg="amber" data-stop>
       <div class="contact-copy on-top">
         <h2 class="stretch" data-en="Let's talk">Hablemos</h2>
         <p data-en="You can come with a clear idea or just a concept. Tell me what you need and we'll work out how to build it.">Puedes venir con una idea clara o solo con un concepto. Cuéntame qué necesitas y vemos cómo hacerlo realidad.</p>
@@ -228,6 +228,8 @@
   </main>
 
   <script src="particles-data.js"></script>
+  <script src="lenis.min.js"></script>
+  <script src="background.js"></script>
   <script src="particles.js"></script>
   <script src="script.js"></script>
 </body>

@@ -1,8 +1,50 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const desktop = matchMedia("(min-width: 861px) and (pointer: fine)");
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 let lang = "es";
+
+/* ---------- Desplazamiento suave ---------- */
+const lenis = window.Lenis && !reduced.matches ? new Lenis({ autoRaf: false, lerp: .11, wheelMultiplier: 1 }) : null;
+const scrollToY = (y, o = {}) => lenis ? lenis.scrollTo(y, { duration: .95, easing: t => 1 - Math.pow(1 - t, 4), ...o }) : scrollTo(0, y);
+
+/* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
+const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
+const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
+let vw = 0, vh = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+const measure = () => {
+  const y = scrollY, page = el => el.getBoundingClientRect().top + y;
+  const w = document.documentElement.clientWidth, h = innerHeight;
+  if (w !== vw || h !== vh) { vw = w; vh = h; window.swarm?.resize(vw, vh); window.backdrop?.resize(vw, vh); }
+  sticky = getComputedStyle(stage).position === "sticky";
+  maxScroll = document.documentElement.scrollHeight - vh;
+  tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight }));
+  marks = anchors.map(a => {
+    const inStage = stage.contains(a) && sticky, base = inStage ? skills : a;
+    return { el: a, top: page(base), h: base.offsetHeight };
+  });
+  screens.forEach(s => { s.top = page(s.box); });
+  // Paradas: cada una deja una pantalla completa a la vista
+  const list = [];
+  $$("[data-stop]").forEach(el => {
+    const top = page(el), extra = el.offsetHeight - vh;
+    if (el === skills && sticky) list.push(top, top + extra / 2, top + extra);
+    else { list.push(top); if (extra > 8) list.push(top + extra); }
+  });
+  stops = [...new Set(list.map(v => Math.round(Math.min(v, maxScroll))))].sort((a, b) => a - b);
+};
+
+/* ---------- Al soltar la rueda, la página se acomoda en la pantalla siguiente ---------- */
+let wheelAt = 0, wheelDir = 0;
+addEventListener("wheel", e => { if (!e.ctrlKey && e.deltaY) { wheelAt = performance.now(); wheelDir = Math.sign(e.deltaY); } }, { passive: true });
+const settle = now => {
+  if (!lenis || !desktop.matches || !wheelAt || now - wheelAt < 90) return;
+  wheelAt = 0;
+  const y = lenis.targetScroll, slack = vh * .04;
+  const next = wheelDir > 0 ? stops.find(s => s >= y - slack) : stops.findLast(s => s <= y + slack);
+  if (next !== undefined && Math.abs(next - y) > 1) scrollToY(next);
+};
 
 /* ---------- Menú móvil ---------- */
 const menu = $("#menu"), burger = $(".burger");
@@ -13,69 +55,77 @@ const setMenu = open => {
   document.body.style.overflow = open ? "hidden" : "";
 };
 burger.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
-menu.addEventListener("click", e => { if (e.target.closest("a")) setMenu(false); });
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  setMenu(false);
+  const target = $(a.getAttribute("href"));
+  if (!target || !lenis) return;
+  e.preventDefault();
+  history.replaceState(null, "", a.hash);
+  scrollToY(Math.min(target.getBoundingClientRect().top + scrollY, maxScroll), { duration: 1.3 });
+  if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
+});
 addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); burger.focus(); } });
 matchMedia("(min-width: 861px)").addEventListener("change", e => { if (e.matches) setMenu(false); });
 
-/* ---------- Títulos que se ensanchan al entrar ---------- */
-const seen = new IntersectionObserver(es => es.forEach(e => {
-  if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
-}), { threshold: .6 });
-$$(".stretch").forEach(h => seen.observe(h));
-
 /* ---------- Foto: de píxeles grandes a nítida ---------- */
 const photo = $(".photo"), photoImg = $("img", photo), photoCv = $("canvas", photo), pctx = photoCv.getContext("2d");
-let photoCells = 0;
-const drawPhoto = p => {
-  if (!photoImg.complete || !photoImg.naturalWidth) return;
-  const levels = [7, 11, 18, 30, 52, 90];
-  const i = Math.floor(p * (levels.length + .01));
-  photoCv.hidden = i >= levels.length;
-  photoCv.style.display = photoCv.hidden ? "none" : "block";
-  if (photoCv.hidden || photoCells === levels[i]) return;
-  photoCells = levels[i];
-  photoCv.width = photoCells; photoCv.height = Math.round(photoCells * 1.25);
+const drawPhoto = cells => {
+  if (!photoImg.naturalWidth) return;
+  photoCv.width = cells; photoCv.height = Math.round(cells * 1.25);
   const w = photoImg.naturalWidth, h = w * 1.25;
   pctx.imageSmoothingQuality = "high";
   pctx.drawImage(photoImg, 0, photoImg.naturalHeight - h, w, h, 0, 0, photoCv.width, photoCv.height);
 };
+const revealPhoto = () => {
+  [7, 11, 18, 30, 52, 90].forEach((c, i) => setTimeout(() => drawPhoto(c), i * 130));
+  setTimeout(() => { photoCv.style.display = "none"; }, 780);
+};
 
 /* ---------- Texto que se enciende palabra por palabra ---------- */
 const statement = $(".statement");
-let words = [];
 const splitStatement = () => {
   const text = statement.textContent;
   statement.textContent = "";
-  words = text.split(" ").map((w, i) => {
+  text.split(" ").forEach((w, i) => {
     const s = document.createElement("span");
-    s.textContent = w;
+    s.textContent = w; s.style.transitionDelay = i * 38 + "ms";
     if (i) statement.append(" ");
     statement.append(s);
-    return s;
   });
 };
 
+/* ---------- Animaciones de entrada: una sola vez ---------- */
+const seen = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add("in"); seen.unobserve(e.target);
+  if (e.target === photo && !reduced.matches) revealPhoto();
+}), { threshold: .35 });
+[...$$(".stretch"), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
+if (reduced.matches) photoCv.style.display = "none";
+else if (photoImg.complete) drawPhoto(7); else photoImg.addEventListener("load", () => drawPhoto(7), { once: true });
+
 /* ---------- Habilidades: HTML, CSS, JavaScript ---------- */
-const skills = $(".skills"), stage = $(".stage"), tabs = $$(".tabs button"), demo = $(".demo"), demoBox = $(".stage-demo");
+const tabs = $$(".tabs button"), demo = $(".demo"), demoBox = $(".stage-demo"), stepTexts = $$(".step-text p"), codes = $$(".code pre");
 const demoText = $("p", demo), demoBtn = $("button", demo);
 let step = 2, hellos = 0;
-const isSticky = () => getComputedStyle(stage).position === "sticky";
 const role = () => lang === "es" ? "Programador web" : "Web developer";
 const setStep = n => {
   if (n === step) return;
   step = n;
   tabs.forEach((t, i) => { t.setAttribute("aria-selected", i === n); t.tabIndex = i === n ? 0 : -1; });
-  $$(".step-text p").forEach((p, i) => p.classList.toggle("on", i === n));
-  $$(".code pre").forEach((p, i) => p.classList.toggle("on", i === n));
+  stepTexts.forEach((p, i) => p.classList.toggle("on", i === n));
+  codes.forEach((p, i) => p.classList.toggle("on", i === n));
   demoBox.setAttribute("aria-labelledby", "tab-" + n);
   demoBox.dataset.shape = ["tag", "brace", "paren"][n];
   demo.dataset.step = n;
   hellos = 0; demoText.textContent = role();
 };
 const goStep = n => {
-  if (!isSticky()) return setStep(n);
-  const top = skills.getBoundingClientRect().top + scrollY, run = skills.offsetHeight - innerHeight;
-  scrollTo({ top: top + run * [.12, .5, .88][n] });
+  if (!sticky) return setStep(n);
+  const top = skills.getBoundingClientRect().top + scrollY;
+  scrollToY(top + (skills.offsetHeight - vh) * n / 2, { duration: .7 });
 };
 tabs.forEach((t, i) => {
   t.addEventListener("click", () => goStep(i));
@@ -85,10 +135,10 @@ tabs.forEach((t, i) => {
   });
 });
 demoBtn.addEventListener("click", () => {
-  if (step !== 2) return;
+  if (step < 2) return goStep(step + 1); // en HTML y CSS, Saludar lleva al paso siguiente
   hellos++;
   demoText.textContent = lang === "es" ? `¡Hola! Saludos: ${hellos}` : `Hi! Hellos: ${hellos}`;
-  window.swarm.burst();
+  window.swarm?.burst(time);
 });
 
 /* ---------- Servicios ---------- */
@@ -99,38 +149,70 @@ const openService = li => {
 };
 services.forEach(li => $("button", li).addEventListener("click", () => openService(li)));
 
-/* ---------- Todo lo que depende del desplazamiento ---------- */
-const screens = $$(".screens");
-const pathItems = $$(".path li"), navLinks = $$("#menu a"), sections = navLinks.map(a => $(a.getAttribute("href")));
-const update = () => {
-  const vh = innerHeight, still = reduced.matches;
+/* ---------- Un solo ciclo para todo: desplazamiento, página y gráficos ---------- */
+const navLinks = $$("#menu a"), navTargets = navLinks.map(a => $(a.getAttribute("href")));
+let time = 0, last = 0, navNow = -2, mouseX = -999, mouseY = -999, softX = 0, softY = 0;
+addEventListener("pointermove", e => { if (e.pointerType !== "touch") { mouseX = e.clientX; mouseY = e.clientY; window.swarm?.mouse(mouseX, mouseY, 1); } }, { passive: true });
+document.documentElement.addEventListener("pointerleave", () => window.swarm?.mouse(mouseX, mouseY, 0));
 
-  // Las pantallas de proyectos llegan inclinadas y se enderezan al acercarse al centro
-  screens.forEach(s => s.style.setProperty("--p", still ? 1 : clamp((vh * 1.02 - s.getBoundingClientRect().top) / (vh * .72)).toFixed(3)));
-
-  const pr = photo.getBoundingClientRect();
-  drawPhoto(still ? 1 : clamp((vh * .95 - pr.top) / (vh * .62)));
-
-  const sr = statement.getBoundingClientRect();
-  const lit = still ? words.length : clamp((vh * .88 - sr.top) / (sr.height + vh * .28)) * words.length;
-  words.forEach((w, i) => w.classList.toggle("lit", i < lit));
-
-  if (isSticky()) {
-    const r = skills.getBoundingClientRect();
-    setStep(Math.min(2, Math.floor(clamp(-r.top / (r.height - vh)) * 3)));
+const updatePage = y => {
+  screens.forEach(s => {
+    const p = reduced.matches ? 1 : clamp((vh * 1.02 - (s.top - y)) / (vh * .8)), q = 1 - p;
+    if (p === s.last) return;
+    s.last = p;
+    s.wide.style.transform = q ? `perspective(1400px) rotateX(${(q * 48).toFixed(2)}deg) scale(${(1 - q * .16).toFixed(4)})` : "none";
+    s.phone.style.transform = q ? `translate3d(0,${(q * 70).toFixed(2)}%,0)` : "none";
+  });
+  if (sticky) {
+    const p = clamp((y - tops.find(t => t.el === skills).top) / (skillsRun || 1));
+    setStep(p < .25 ? 0 : p < .75 ? 1 : 2);
   }
-
-  pathItems.forEach(li => li.classList.toggle("lit", still || li.getBoundingClientRect().top < vh * .68));
-
   let cur = -1;
-  sections.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * .5) cur = i; });
-  navLinks.forEach((a, i) => i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  navTargets.forEach((s, i) => { const t = tops.find(o => o.el === s); if (t && t.top - y < vh * .5) cur = i; });
+  if (cur !== navNow) {
+    navNow = cur;
+    navLinks.forEach((a, i) => i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+  }
 };
-let queued = false;
-const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } };
-addEventListener("scroll", queue, { passive: true });
-addEventListener("resize", queue);
-photoImg.addEventListener("load", queue);
+let skillsRun = 0;
+
+// Si el equipo no alcanza a dibujar a buen ritmo, baja el detalle por su cuenta
+let quality = 0, slow = 0, warm = 0;
+const watch = ms => {
+  if (++warm < 40 || quality > 1 || ms > 200) return;
+  slow = ms > 21 ? slow + 1 : Math.max(0, slow - .5);
+  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); window.backdrop?.setScale([.5, .34, .22][quality]); }
+};
+
+let lastY = -1;
+const frame = now => {
+  requestAnimationFrame(frame);
+  const ms = now - last, dt = Math.min(ms / 1000, .05); last = now;
+  const still = reduced.matches;
+  if (!still) time += dt;
+  lenis?.raf(now); settle(now);
+  const y = scrollY, mid = y + vh / 2;
+  if (!window.swarm) { if (y !== lastY) { updatePage(y); lastY = y; } return; }
+  watch(ms);
+
+  // Figura más cercana al centro de la pantalla
+  let best = marks[0], score = Infinity;
+  for (const m of marks) {
+    const s = Math.max(m.top - mid, mid - m.top - m.h, 0) * 10 + Math.abs(m.top + m.h / 2 - mid) * .01;
+    if (s < score) { score = s; best = m; }
+  }
+  const heroAmt = clamp(1.15 - y / (vh * .85));
+  const face = window.swarm.draw(best.el, time, still ? 1 : dt, y, still, heroFace, heroAmt);
+
+  if (window.backdrop) {
+    let i = 0;
+    while (i < tops.length - 1 && tops[i + 1].top <= y) i++;
+    const n = tops[Math.min(i + 1, tops.length - 1)], edge = i < tops.length - 1 ? n.top - y : vh * 3;
+    softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
+    window.backdrop.draw({ t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge > vh ? vh * 3 : edge, face, mx: softX, my: softY, top: tops[i].el.dataset.bg, bottom: n.el.dataset.bg });
+  }
+  if (y !== lastY) { updatePage(y); lastY = y; }
+};
 
 /* ---------- Idioma ---------- */
 const texts = $$("[data-en]").map(el => ({ el, es: el.textContent, en: el.dataset.en }));
@@ -148,7 +230,6 @@ const setLang = l => {
   hellos = 0;
   setMenu(menu.classList.contains("open"));
   splitStatement();
-  update();
 };
 langBtn.addEventListener("click", () => {
   setLang(lang === "es" ? "en" : "es");
@@ -157,3 +238,18 @@ langBtn.addEventListener("click", () => {
 let saved = null;
 try { saved = localStorage.getItem("lang"); } catch {}
 setLang(saved === "en" ? "en" : "es");
+
+/* ---------- Arranque ---------- */
+const remeasure = () => { measure(); skillsRun = skills.offsetHeight - vh; lastY = -1; };
+remeasure();
+new ResizeObserver(remeasure).observe(document.body);
+addEventListener("resize", remeasure);
+document.fonts?.ready.then(remeasure);
+requestAnimationFrame(t => { last = t; frame(t); });
+// Las figuras y capturas se preparan en ratos libres para que no frenen al llegar a ellas
+addEventListener("load", () => {
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
+  const jobs = [...(window.swarm?.shapes || []).map(k => () => window.swarm?.prepare(k)), ...$$(".screens img").map(i => () => { i.loading = "eager"; i.decode?.().catch(() => {}); })];
+  const run = () => { const j = jobs.shift(); if (j) { j(); idle(run); } };
+  setTimeout(() => idle(run), 1200);
+});
