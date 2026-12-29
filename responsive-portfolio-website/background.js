@@ -81,7 +81,7 @@ window.createBackdrop = gl => {
     cobalt: rgb("#1c30d6", "#2438ea", "#3a50fb", "#101440"),
     amber: rgb("#ffb02e", "#ffbd4d", "#ffd07a", "#0a1408")
   };
-  let scale = matchMedia("(pointer: coarse)").matches ? .26 : .5, W = 1, H = 1, tw = 1, th = 1;
+  let scale = matchMedia("(pointer: coarse)").matches ? .42 : .5, W = 1, H = 1, tw = 1, th = 1;
   const resize = (w, h) => {
     W = w; H = h;
     tw = Math.max(1, Math.round(w * scale)); th = Math.max(1, Math.round(h * scale));

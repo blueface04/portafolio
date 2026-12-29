@@ -281,7 +281,7 @@ footer a { padding: 6px 0; }
   h2, .skills h2, .project.first h2 { font-size: min(7.2vw, 3.4rem); }
   .project, .about, .services, .path { min-height: 0; padding-block: 72px; }
   .hero { padding-bottom: 32px; }
-  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 12px); bottom: auto; height: min(50svh, calc(100svh - 340px)); }
+  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px)); }
   h1 { font-size: min(13.2vw, 6rem); }
   .hero-copy p { font-size: 1.15rem; margin: 18px 0 22px; }
 
@@ -326,7 +326,7 @@ footer a { padding: 6px 0; }
 /* Celular en horizontal: nombre a la izquierda, retrato a la derecha */
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
   .hero { padding-bottom: 20px; }
-  .hero-face { left: auto; right: 2vw; top: calc(var(--bar) + 6px); width: 42vw; height: calc(100svh - var(--bar) - 6px); }
+  .hero-face { left: auto; right: 2vw; top: calc(var(--bar) + 32px); width: 42vw; height: calc(100svh - var(--bar) - 32px); }
   h1 { font-size: min(7.4vw, 17svh); }
   .hero-copy p { font-size: 1rem; margin: 12px 0 14px; max-width: 20em; }
   .hero-copy .btn { min-height: 46px; padding: 0 18px; font-size: .95rem; }

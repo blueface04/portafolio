@@ -267,14 +267,20 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off);
   };
 
+  // Aro de luz de la portada. En el celular va más ceñido a la cabeza para que quepa entero bajo la barra
+  const small = matchMedia("(max-width: 860px), (max-width: 1000px) and (max-height: 500px)");
+  const halo = (h, top) => {
+    const fs = Math.min(h.width / D.faceRatio, h.height), s = small.matches;
+    return { x: h.left + h.width / 2, y: top + h.height / 2 - fs * (s ? .045 : .1), r: fs * (s ? .43 : .47) };
+  };
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
     resize(w, h) { resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
     // ¿Hay partículas viajando? Entonces el lienzo debe cubrir toda la pantalla
     get busy() { return moving; },
     paint(cv, o, heroEl) {
-      const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
-      o.face = { x: h.left + h.width / 2, y: h.top + scrollY - o.top + h.height / 2 - fs * .1, r: fs * .47 };
+      const h = heroEl.getBoundingClientRect();
+      o.face = halo(h, h.top + scrollY - o.top);
       backdrop.paint(cv, o);
     },
     mouse(x, y, on) {
@@ -285,7 +291,7 @@
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
     shapes: Object.keys(builders),
-    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.26, .22, .18] : [.5, .34, .22])[q]); },
+    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
     draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg) {
       M = margin;
@@ -314,8 +320,7 @@
         lastKey = quiet ? key : "";
       }
 
-      const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
-      const face = { x: h.left + h.width / 2, y: h.top + M + h.height / 2 - fs * .1, r: fs * .47 };
+      const h = heroEl.getBoundingClientRect(), face = halo(h, h.top + M);
       if (calm) { gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.COLOR_BUFFER_BIT); } else { bg.face = face; backdrop.draw(bg); }
       const p = main; gl.useProgram(p.p);
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
