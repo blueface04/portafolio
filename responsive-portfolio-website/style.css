@@ -83,7 +83,7 @@ html:not(.gl) .gfx { display: none; }
 html { -webkit-tap-highlight-color: transparent; }
 .menu-actions { display: none; }
 .lang, .burger { min-width: 44px; min-height: 44px; font-weight: 600; }
-.burger { display: none; }
+.burger, .here, .steps { display: none; }
 
 /* Tipografía */
 h1, h2, .services h3, .path h3 { font-family: var(--display); color: #fff; }
@@ -245,8 +245,17 @@ footer a { padding: 6px 0; }
 
 @media (max-width: 860px) {
   /* Casi opaca a propósito: con un color sólido, Chrome recorta mal el fondo WebGL */
-  .bar { gap: 6px; background: rgb(7 11 46 / .97); padding-right: calc(var(--gutter) - 12px); }
-  .brand { position: relative; }
+  .bar { gap: 6px; background: rgb(7 11 46 / .99); padding-right: calc(var(--gutter) - 12px); }
+  .brand { position: relative; transform-origin: 0 50%; transition: transform .45s var(--out), color .3s; }
+  /* Dónde estás: nombre de la sección y una marca por cada una */
+  .here { display: block; position: absolute; left: var(--gutter); top: 26px; font: 800 1.2rem/1.15 var(--display); font-stretch: 115%; color: var(--amber); opacity: 0; transform: translateY(10px); transition: transform .45s var(--out), opacity .25s; pointer-events: none; }
+  .located .brand { transform: translateY(-12px) scale(.72); color: #c8d2ff; }
+  .located .here { opacity: 1; transform: none; }
+  .steps { display: flex; gap: 5px; position: absolute; left: var(--gutter); right: var(--gutter); bottom: 4px; height: 3px; opacity: 0; transition: opacity .3s; }
+  .located .steps { opacity: 1; }
+  .steps i { flex: 1; border-radius: 2px; background: rgb(200 210 255 / .2); transition: background-color .3s; }
+  .steps .past { background: rgb(200 210 255 / .6); }
+  .steps .now { background: var(--amber); }
   .burger { display: block; position: relative; width: 48px; height: 48px; }
   .burger i { position: absolute; left: 11px; right: 11px; top: 23px; height: 3px; border-radius: 2px; background: #fff; transform: translateY(-5px); transition: transform .4s var(--out); }
   .burger i + i { transform: translateY(5px) scaleX(.62); transform-origin: 100% 50%; }
@@ -278,8 +287,11 @@ footer a { padding: 6px 0; }
   .menu-actions { display: grid; gap: 12px; margin-top: auto; padding-top: 24px; }
   .menu-actions .btn { justify-content: center; min-height: 54px; border-radius: 27px; padding: 0 20px; font-size: 1.1rem; }
 
-  h2, .skills h2, .project.first h2 { font-size: min(7.2vw, 3.4rem); }
+  /* El título de cada sección es lo más grande y siempre va primero */
+  h2, .skills h2, .project.first h2, .contact h2 { font-size: min(10.4vw, 5rem); }
   .project, .about, .services, .path { min-height: 0; padding-block: 72px; }
+  .project.first, .services, .path { padding-top: 112px; }
+  .project:last-child, .about, .services, .path { padding-bottom: 120px; }
   .hero { padding-bottom: 32px; }
   .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px)); }
   h1 { font-size: min(13.2vw, 6rem); }
@@ -288,17 +300,21 @@ footer a { padding: 6px 0; }
   .project, .project.flip { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .project.flip .project-copy { order: 0; }
   .emblem, .project.first .emblem { width: 170px; }
-  .project h3 { font-size: min(2.3rem, 10.2vw); }
+  .project h3 { font-size: min(1.8rem, 8vw); }
   .screens, .project.first .screens { width: 100%; }
   .phone { width: 25%; border-width: 3px; border-radius: 12px; }
 
   /* Espacio de sobra alrededor de la foto para que el marco de partículas se vea entero */
-  .about { grid-template-columns: 1fr; gap: 88px; padding-top: calc(var(--bar) + 92px); }
+  .about { grid-template-columns: 1fr; gap: 0; padding-top: 112px; }
+  .about-copy { display: contents; }
+  .about h2 { order: -1; position: relative; z-index: 2; }
+  .about .photo { margin: 84px 0 96px; }
+  .about .statement { margin-top: 0; }
   .photo { width: 66%; max-width: 320px; }
   .statement { font-size: 1.35rem; }
   dl div { grid-template-columns: 1fr; gap: 0; }
 
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; }
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; padding-top: calc(var(--bar) + min(2.6rem, 4.5svh)); }
   .tabs { margin: 20px 0 14px; }
   .tabs button { padding: 0 16px; }
   .step-text p { font-size: 1.1rem; }
@@ -309,10 +325,10 @@ footer a { padding: 6px 0; }
   .service-icon { order: 0; height: 270px; }
   .services li h3 { font-size: 1.5rem; }
   .path-grid { grid-template-columns: min(64px, 15vw) minmax(0, 1fr); gap: min(28px, 6vw); }
+  .path-grid { margin-top: 2.6rem; }
   .path li { padding: 26px 0; }
   .path h3 { font-size: min(1.4rem, 5.7vw); }
-  .contact { grid-template-rows: auto; padding-top: 100px; gap: 44px; }
-  .contact h2 { font-size: 2.5rem; }
+  .contact { grid-template-rows: auto; padding-top: 112px; gap: 44px; }
   .contact-copy p { font-size: 1.15rem; }
   .map { width: 100%; }
 }

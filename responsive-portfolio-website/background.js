@@ -81,6 +81,9 @@ window.createBackdrop = gl => {
     cobalt: rgb("#1c30d6", "#2438ea", "#3a50fb", "#101440"),
     amber: rgb("#ffb02e", "#ffbd4d", "#ffd07a", "#0a1408")
   };
+  // En el celular las secciones van seguidas: el morado sube para que cada cambio se note
+  const small = matchMedia("(max-width: 860px)"), clear = { violet: rgb("#2a1277", "#41209c", "#5f38cf", "#2a2050") };
+  const pal = k => (small.matches && clear[k]) || palettes[k];
   let scale = matchMedia("(pointer: coarse)").matches ? .42 : .5, W = 1, H = 1, tw = 1, th = 1;
   const resize = (w, h) => {
     W = w; H = h;
@@ -109,7 +112,7 @@ window.createBackdrop = gl => {
       gl.uniform1f(U.scroll, 1.7 * (o.top + o.h / 2) / o.unit); // la tela continúa de una sección a otra
       gl.uniform1f(U.edge, far); gl.uniform1f(U.edge2, far);
       gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k); gl.uniform2f(U.mouse, -9999, -9999);
-      for (const n of "ABC") gl.uniform3fv(U[n], palettes[o.bg]);
+      for (const n of "ABC") gl.uniform3fv(U[n], pal(o.bg));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(t2); gl.enable(gl.BLEND);
@@ -128,7 +131,7 @@ window.createBackdrop = gl => {
       gl.uniform1f(U.edge, o.edge * k); gl.uniform1f(U.edge2, o.edge2 * k);
       gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k);
       gl.uniform2f(U.mouse, o.mx * k, o.my * k);
-      gl.uniform3fv(U.A, palettes[o.top]); gl.uniform3fv(U.B, palettes[o.bottom]); gl.uniform3fv(U.C, palettes[o.last]);
+      gl.uniform3fv(U.A, pal(o.top)); gl.uniform3fv(U.B, pal(o.bottom)); gl.uniform3fv(U.C, pal(o.last));
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.useProgram(copy); gl.bindTexture(gl.TEXTURE_2D, tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

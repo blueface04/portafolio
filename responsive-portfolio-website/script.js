@@ -187,6 +187,7 @@ services.forEach(li => $("button", li).addEventListener("click", () => openServi
 
 /* ---------- Un solo ciclo para todo: desplazamiento, página y gráficos ---------- */
 const navLinks = $$('#menu > a'), navTargets = navLinks.map(a => $(a.getAttribute("href")));
+const bar = $(".bar"), here = $(".here"), stepMarks = $$(".steps i");
 let time = 0, last = 0, navNow = -2, mouseX = -999, mouseY = -999, softX = 0, softY = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { mouseX = e.clientX; mouseY = e.clientY; window.swarm?.mouse(mouseX, mouseY, 1); } }, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => window.swarm?.mouse(mouseX, mouseY, 0));
@@ -208,6 +209,10 @@ const updatePage = y => {
   if (cur !== navNow) {
     navNow = cur;
     navLinks.forEach((a, i) => i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
+    // En el celular la barra dice en qué sección estás y cuántas faltan
+    bar.classList.toggle("located", cur >= 0);
+    if (cur >= 0) here.textContent = navLinks[cur].textContent;
+    stepMarks.forEach((m, i) => { m.className = i === cur ? "now" : i < cur ? "past" : ""; });
   }
 };
 let skillsRun = 0;
@@ -275,7 +280,7 @@ const setLang = l => {
   langBtn.textContent = l === "es" ? "EN" : "ES";
   langBtn.lang = l === "es" ? "en" : "es";
   langBtn.setAttribute("aria-label", l === "es" ? "Switch to English" : "Cambiar a español");
-  hellos = 0;
+  hellos = 0; navNow = -2; lastY = -1;
   setMenu(menu.classList.contains("open"));
   splitStatement();
 };
