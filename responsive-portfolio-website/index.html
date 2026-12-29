@@ -1,191 +1,234 @@
 <!DOCTYPE html>
-<!-- Website - www.codingnepalweb.com -->
-<html lang="en" dir="ltr">
+<html lang="es">
 
 <head>
   <meta charset="UTF-8" />
-  <title>Portafolio Josue</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Josué Ramírez, programador web</title>
+  <meta name="description" content="Portafolio de Josué Ramírez, programador web y diseñador en Santo Domingo, República Dominicana." />
+  <meta property="og:title" content="Josué Ramírez, programador web" />
+  <meta property="og:description" content="Diseño y programo sitios web desde Santo Domingo." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#070b2e" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232036e6'/%3E%3Cpath d='M12 9l-6 7 6 7M20 9l6 7-6 7' fill='none' stroke='%23ffb02e' stroke-width='3.4'/%3E%3C/svg%3E" />
+  <link rel="preload" href="fonts/anybody-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
-  <!-- Fontawesome CDN Link -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.2/css/all.min.css" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 
 <body>
-  <!-- Move to up button -->
-  <div class="scroll-button">
-    <a href="#home"><i class="fas fa-arrow-up"></i></a>
-  </div>
-  <!-- navgaition menu -->
-  <nav>
-    <div class="navbar">
-      <div class="logo"><a href="#">Portfolio.</a></div>
-      <ul class="menu">
-        <li><a href="#home">Home</a></li>
-        <li><a href="#about">About</a></li>
-        <li><a href="#skills">Skills</a></li>
-        <li><a href="#services">Services</a></li>
-        <li><a href="#contact">Contact</a></li>
-        <div class="cancel-btn">
-          <i class="fas fa-times"></i>
-        </div>
-      </ul>
-      <div class="media-icons">
-        <a href="#"><i class="fab fa-facebook-f"></i></a>
-        <a href="#"><i class="fab fa-twitter"></i></a>
-        <a href="#"><i class="fab fa-instagram"></i></a>
-      </div>
-    </div>
-    <div class="menu-btn">
-      <i class="fas fa-bars"></i>
-    </div>
-  </nav>
+  <a class="skip" href="#main" data-en="Skip to content">Saltar al contenido</a>
 
-  <!-- Home Section Start -->
-  <section class="home" id="home">
-    <div class="home-content">
-      <div class="text">
-        <div class="text-one">Hello,</div>
-        <div class="text-two">I'm Josue</div>
-        <div class="text-three">UI/UX Designer</div>
-        <div class="text-four">From Dominican Republic</div>
-      </div>
-      <div class="button">
-        <button>Hire Me</button>
-      </div>
-    </div>
-  </section>
+  <header class="bar">
+    <a class="brand" href="#inicio">Josué Ramírez</a>
+    <nav id="menu" aria-label="Principal">
+      <a href="#proyectos" data-en="Projects">Proyectos</a>
+      <a href="#sobre-mi" data-en="About">Sobre mí</a>
+      <a href="#habilidades" data-en="Skills">Habilidades</a>
+      <a href="#servicios" data-en="Services">Servicios</a>
+      <a href="#formacion" data-en="Education">Formación</a>
+      <a href="#contacto" data-en="Contact">Contacto</a>
+    </nav>
+    <button class="lang" type="button" lang="en" aria-label="Switch to English">EN</button>
+    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" data-en="Menu">Menú</button>
+  </header>
 
-  <!-- About Section Start -->
-  <section class="about" id="about">
-    <div class="content">
-      <div class="title"><span>About Me</span></div>
-      <div class="about-details">
-        <div class="left">
-          <img src="images/Imagen de WhatsApp 2025-01-28 a las 11.41.17_d02cb6fa.jpg" alt="" />
-        </div>
-        <div class="right">
-          <div class="topic">Designing Is My Passion</div>
-          <p>
-            I am passionate about designing and developing web experiences that not only work but truly connect with people. I am inspired by projects that challenge the limits of creativity and functionality, where I can transform ideas into solutions that make a real difference. I value innovation, constant learning, and the impact technology can have on people's lives. My approach combines strategy, creative vision, and a strong commitment to quality in every detail, always striving to deliver results that exceed expectations. If you’re looking for someone who can turn your ideas into memorable digital projects, I’d be happy to collaborate with you.
-          </p>
-          <div class="button">
-            <a class="boton" href="Cv Josue.pdf"  download="Cv Josue.pdf">Download CV</a>
-          </div>
+  <!-- Enjambre de partículas: toma la forma del elemento [data-shape] más cercano al centro de la pantalla -->
+  <canvas id="swarm" aria-hidden="true"></canvas>
+
+  <main id="main">
+    <section class="hero" id="inicio">
+      <div class="hero-face" data-shape="face"><img src="Images/perfil.jpg" alt="" /></div>
+      <div class="hero-copy on-top">
+        <h1><span>Josué</span> <span>Ramírez</span></h1>
+        <p data-en="I design and code websites from Santo Domingo, Dominican Republic.">Diseño y programo sitios web desde Santo Domingo, República Dominicana.</p>
+        <div class="actions">
+          <a class="btn" href="https://wa.me/18099616926" target="_blank" rel="noopener" data-en="Message me on WhatsApp">Escríbeme por WhatsApp</a>
+          <a class="btn ghost" href="Cv Josue.pdf" download data-en="Download CV">Descargar CV</a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  
-  <section class="skills" id="skills">
-    <div class="content">
-      <div class="title"><span>My Skills</span></div>
-      <div class="skills-details">
-        <div class="text">
-          <div class="topic">Skills Reflects Our Knowledge</div>
-          <p>
-            The skills I have developed over time not only reflect my knowledge but also my passion for creating exceptional digital solutions. Every project is an opportunity to apply what I know and continue learning. Whether in design, web development, or marketing strategies, my goal is always to deliver results that not only work but also inspire. I am committed to offering you the best, adapting to the needs of your project, and exceeding your expectations every step of the way.</p>
-          <div class="experience">
-            <div class="num">6</div>
-            <div class="exp">
-              months Of <br />
-              Experience
+    <section class="projects" id="proyectos">
+      <h2 class="stretch on-top" data-en="Projects">Proyectos</h2>
+      <article class="project">
+        <div class="project-copy">
+          <div class="emblem" data-shape="dial"></div>
+          <div class="on-top">
+            <h3>FinanControl</h3>
+            <p data-en="Personal finance app to log income and expenses, keep budgets under control and save towards goals.">Aplicación de finanzas personales para registrar ingresos y gastos, controlar presupuestos y ahorrar con metas.</p>
+            <ul class="feats">
+              <li data-en="Transactions in pesos, dollars and euros">Movimientos en pesos, dólares y euros</li>
+              <li data-en="Excel and PDF reports">Reportes en Excel y PDF</li>
+              <li data-en="Admin console that never exposes users' data">Consola de administración que no expone los datos de los usuarios</li>
+            </ul>
+            <p class="tech">React, TypeScript, Supabase</p>
+            <div class="actions">
+              <a class="btn" href="https://www.financontrol.site/" target="_blank" rel="noopener" data-en="Visit FinanControl">Visitar FinanControl</a>
+              <a class="btn ghost" href="https://github.com/blueface04/financontrol" target="_blank" rel="noopener" data-en="View code">Ver código</a>
             </div>
           </div>
         </div>
-        <div class="boxes">
-          <div class="box">
-            <div class="topic">HTML</div>
-            <div class="per">60%</div>
+        <div class="screens on-top">
+          <img class="wide" src="Images/financontrol.webp" width="1600" height="1000" loading="lazy" alt="FinanControl en computadora" data-en-alt="FinanControl on desktop" />
+          <img class="phone" src="Images/financontrol-movil.webp" width="520" height="1125" loading="lazy" alt="FinanControl en el teléfono" data-en-alt="FinanControl on a phone" />
+        </div>
+      </article>
+      <article class="project">
+        <div class="project-copy">
+          <div class="emblem" data-shape="bottle"></div>
+          <div class="on-top">
+            <h3>D’Nuñez</h3>
+            <p data-en="Online perfume shop with a catalogue, a cart and orders confirmed over WhatsApp.">Tienda de perfumes en línea con catálogo, carrito y pedidos que se confirman por WhatsApp.</p>
+            <ul class="feats">
+              <li data-en="Search and filters by brand, category and price">Búsqueda y filtros por marca, categoría y precio</li>
+              <li data-en="Status tracking for every order">Seguimiento del estado de cada pedido</li>
+              <li data-en="Dashboard with inventory and live orders">Panel con inventario y pedidos en tiempo real</li>
+            </ul>
+            <p class="tech">React, TypeScript, Supabase</p>
+            <div class="actions">
+              <a class="btn" href="https://dnunez.vercel.app/" target="_blank" rel="noopener" data-en="Visit D’Nuñez">Visitar D’Nuñez</a>
+            </div>
           </div>
-          <div class="box">
-            <div class="topic">CSS</div>
-            <div class="per">60%</div>
+        </div>
+        <div class="screens on-top">
+          <img class="wide" src="Images/dnunez.webp" width="1600" height="1000" loading="lazy" alt="D’Nuñez en computadora" data-en-alt="D’Nuñez on desktop" />
+          <img class="phone" src="Images/dnunez-movil.webp" width="520" height="1125" loading="lazy" alt="D’Nuñez en el teléfono" data-en-alt="D’Nuñez on a phone" />
+        </div>
+      </article>
+      <article class="project">
+        <div class="project-copy">
+          <div class="emblem" data-shape="hanger"></div>
+          <div class="on-top">
+            <h3>El Closet de Dani</h3>
+            <p data-en="Women's clothing catalogue where customers reserve pieces and arrange delivery by chat.">Catálogo de ropa para mujer donde las clientas reservan prendas y coordinan la entrega por chat.</p>
+            <ul class="feats">
+              <li data-en="Favourites and multi-item reservations">Favoritos y reservaciones de varias prendas</li>
+              <li data-en="Chat between customer and shop">Chat entre la clienta y la tienda</li>
+              <li data-en="Dashboard for products, sales and customers">Panel de productos, ventas y clientas</li>
+            </ul>
+            <p class="tech">React, TypeScript, Supabase</p>
+            <div class="actions">
+              <a class="btn" href="https://el-closet-de-dani.el-closet-de-dani.workers.dev/" target="_blank" rel="noopener" data-en="Visit El Closet de Dani">Visitar El Closet de Dani</a>
+            </div>
           </div>
-          <div class="box">
-            <div class="topic">JavScript</div>
-            <div class="per">40%</div>
+        </div>
+        <div class="screens on-top">
+          <img class="wide" src="Images/closet-de-dani.webp" width="1600" height="1000" loading="lazy" alt="El Closet de Dani en computadora" data-en-alt="El Closet de Dani on desktop" />
+          <img class="phone" src="Images/closet-de-dani-movil.webp" width="520" height="1125" loading="lazy" alt="El Closet de Dani en el teléfono" data-en-alt="El Closet de Dani on a phone" />
+        </div>
+      </article>
+    </section>
+
+    <section class="about" id="sobre-mi">
+      <div class="photo" data-shape="frame">
+        <img src="Images/perfil.jpg" width="959" height="1280" alt="Retrato de Josué Ramírez" data-en-alt="Portrait of Josué Ramírez" />
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="about-copy on-top">
+        <h2 class="stretch" data-en="About me">Quién soy</h2>
+        <p class="statement" data-en="I'm a computer science student who builds websites that work and connect with people. I like solving technical problems, learning new tools and taking care of every detail until an idea becomes real.">Soy estudiante de informática y creo sitios web que funcionan y conectan con las personas. Me gusta resolver problemas técnicos, aprender herramientas nuevas y cuidar cada detalle hasta que una idea se vuelve real.</p>
+        <dl>
+          <div><dt data-en="Based in">Ubicación</dt><dd>Villa Mella, Santo Domingo Norte</dd></div>
+          <div><dt data-en="Languages">Idiomas</dt><dd data-en="Spanish (native), English (basic)">Español nativo, inglés básico</dd></div>
+          <div><dt data-en="Also working with">También uso</dt><dd data-en="React, TypeScript, Supabase, Python and GitHub">React, TypeScript, Supabase, Python y GitHub</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="skills" id="habilidades">
+      <div class="stage on-top">
+        <div class="stage-copy">
+          <h2 class="stretch" data-en="How I build">Cómo construyo</h2>
+          <div class="tabs" role="tablist" aria-label="Capas de una página" data-en-label="Layers of a web page">
+            <button role="tab" id="tab-0" aria-controls="demo-panel" aria-selected="false" tabindex="-1">HTML</button>
+            <button role="tab" id="tab-1" aria-controls="demo-panel" aria-selected="false" tabindex="-1">CSS</button>
+            <button role="tab" id="tab-2" aria-controls="demo-panel" aria-selected="true">JavaScript</button>
           </div>
-          <div class="box">
+          <div class="step-text">
+            <p data-en="First, the structure. The content already makes sense, even without styling.">Primero, la estructura. El contenido ya se entiende, aunque todavía no tenga estilo.</p>
+            <p data-en="Then, the design. Colour, type and spacing give each thing its place.">Después, el diseño. Color, tipografía y espacio ponen cada cosa en su lugar.</p>
+            <p class="on" data-en="Last, the behaviour. Now the button responds: try it.">Al final, el comportamiento. Ahora el botón responde: pruébalo.</p>
           </div>
+          <div class="code" aria-hidden="true">
+<pre>&lt;article&gt;
+  &lt;img src="perfil.jpg"&gt;
+  &lt;h3&gt;Josué Ramírez&lt;/h3&gt;
+  &lt;p&gt;Programador web&lt;/p&gt;
+  &lt;button&gt;Saludar&lt;/button&gt;
+&lt;/article&gt;</pre>
+<pre>article {
+  background: #070b2e;
+  color: #fff;
+  border-radius: 28px;
+  text-align: center;
+}</pre>
+<pre class="on">button.onclick = () =&gt; {
+  saludos++;
+  p.textContent =
+    `¡Hola! Saludos: ${saludos}`;
+};</pre>
+          </div>
+        </div>
+        <div class="stage-demo" id="demo-panel" role="tabpanel" aria-labelledby="tab-2" data-shape="paren" data-palette="cobalt">
+          <article class="demo" data-step="2">
+            <img src="Images/perfil.jpg" alt="" />
+            <h3>Josué Ramírez</h3>
+            <p aria-live="polite" data-en="Web developer">Programador web</p>
+            <button type="button" data-en="Say hello">Saludar</button>
+          </article>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- My Services Section Start -->
-  <section class="services" id="services">
-    <div class="content">
-      <div class="title"><span>My Services</span></div>
-      <div class="boxes">
-        <div class="box">
-          <div class="icon">
-            <i class="fas fa-desktop"></i>
-          </div>
-          <div class="topic">Web Devlopment</div>
-          <p>It’s about creating websites and applications that are not only functional but also easy to use. If you need a website that is fast, efficient, and offers an excellent user experience, I can help bring your project to life.</p>
-        </div>
-        <div class="box">
-          <div class="icon">
-            <i class="fas fa-paint-brush"></i>
-          </div>
-          <div class="topic">Graphic Design</div>
-          <p>It’s everything that makes your message look good and be understood quickly. Whether it’s a logo, a poster, or any visual element, I’ll make sure what you need looks professional and attractive, always aligned with your brand’s identity.</p>
-        </div>
-        <div class="box">
-          <div class="icon">
-            <i class="fas fa-chart-line"></i>
-          </div>
-          <div class="topic">Digital Marketing</div>
-          <p>It’s the way to reach your audience through the internet, using tools like social media, SEO, and online advertising. If you need to improve your online presence and attract more clients, I can help you create effective strategies to achieve your goals.</p>
-        </div>
-        <div class="box">
-          <div class="icon">
-            <i class="fab fa-android"></i>
-          </div>
-          <div class="topic">Icon Design</div>
-          <p>It involves creating simple yet impactful images that effectively communicate what your project needs. If you’re looking for icons that are clear and match your style, I can help design them to enhance your users' experience.</p>
-        </div>
-        <div class="box">
-          <div class="icon">
-            <i class="fas fa-camera-retro"></i>
-          </div>
-          <div class="topic">Photography</div>
-          <p>It’s about capturing moments and turning them into images that tell a story. If you need photos that reflect the essence of your brand or project, I can help create impactful images that speak for themselves.</p>
-        </div>
-        <div class="box">
-          <div class="icon">
-            <i class="fas fa-tablet-alt"></i>
-          </div>
-          <div class="topic">SEO</div>
-          <p>It’s the strategy to improve your website’s ranking on search engines, helping more people find it. If you want to increase your traffic without relying on ads, I can help optimize your site and make it more visible.</p>
+    <section class="services" id="servicios">
+      <h2 class="stretch on-top" data-en="Services">Servicios</h2>
+      <div class="services-grid">
+        <div class="service-icon" data-shape="screen"></div>
+        <ul class="on-top">
+          <li class="open"><h3><button type="button" data-icon="screen" aria-expanded="true" data-en="Web development">Desarrollo web</button></h3><div><p data-en="Fast, functional sites and applications that are easy to use.">Sitios y aplicaciones rápidos, funcionales y fáciles de usar.</p></div></li>
+          <li><h3><button type="button" data-icon="pen" aria-expanded="false" data-en="Graphic design">Diseño gráfico</button></h3><div><p data-en="Logos, posters and visual pieces in line with your brand's identity.">Logos, afiches y piezas visuales alineados con la identidad de tu marca.</p></div></li>
+          <li><h3><button type="button" data-icon="chart" aria-expanded="false" data-en="Digital marketing">Marketing digital</button></h3><div><p data-en="Social media and online advertising to reach your audience and attract more clients.">Redes sociales y publicidad en línea para llegar a tu público y atraer más clientes.</p></div></li>
+          <li><h3><button type="button" data-icon="icons" aria-expanded="false" data-en="Icon design">Diseño de iconos</button></h3><div><p data-en="Simple, clear images that explain what your project needs at a glance.">Imágenes simples y claras que explican de un vistazo lo que tu proyecto necesita.</p></div></li>
+          <li><h3><button type="button" data-icon="camera" aria-expanded="false" data-en="Photography">Fotografía</button></h3><div><p data-en="Photos that tell the story of your brand or project.">Fotos que cuentan la historia de tu marca o proyecto.</p></div></li>
+          <li><h3><button type="button" data-icon="search" aria-expanded="false">SEO</button></h3><div><p data-en="Better positions on search engines, so more people find you without relying on ads.">Mejor posición en los buscadores para que más personas te encuentren sin depender de anuncios.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="path" id="formacion">
+      <h2 class="stretch on-top" data-en="Education">Formación</h2>
+      <div class="path-grid">
+        <div class="rail" data-shape="helix"></div>
+        <ul class="on-top">
+          <li><h3 data-en="Software development">Desarrollo de software</h3><p data-en="Semillero Digital Intro, 2024 to 2025">Semillero Digital Intro, 2024 a 2025</p></li>
+          <li><h3 data-en="Cybersecurity">Ciberseguridad</h3><p>SECOM</p></li>
+          <li><h3 data-en="Office suite">Paquete de Office</h3><p>SECOM</p></li>
+          <li><h3 data-en="High school diploma">Bachiller</h3><p>Liceo Román Baldorioty de Castro</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="contact" id="contacto">
+      <div class="contact-copy on-top">
+        <h2 class="stretch" data-en="Let's talk">Hablemos</h2>
+        <p data-en="You can come with a clear idea or just a concept. Tell me what you need and we'll work out how to build it.">Puedes venir con una idea clara o solo con un concepto. Cuéntame qué necesitas y vemos cómo hacerlo realidad.</p>
+        <div class="actions">
+          <a class="btn" href="https://wa.me/18099616926" target="_blank" rel="noopener" data-en="Message me on WhatsApp">Escríbeme por WhatsApp</a>
+          <a class="btn ghost" href="mailto:natanielramirez125@gmail.com" data-en="Send an email">Enviar un correo</a>
         </div>
       </div>
-    </div>
-  </section>
+      <div class="map" data-shape="map" data-palette="amber"><span class="pin on-top"><b>Santo Domingo</b></span></div>
+      <footer class="on-top">
+        <span>© 2026 Josué Ramírez</span>
+        <a href="https://github.com/blueface04" target="_blank" rel="noopener">GitHub</a>
+        <a href="#inicio" data-en="Back to top">Volver arriba</a>
+      </footer>
+    </section>
+  </main>
 
-  <!-- Contact Me section Start -->
-  <section class="contact" id="contact">
-    <div class="content">
-      <div class="title"><span>Contact Me</span></div>
-      <div class="text">
-        <div class="topic">Have Any Project?</div>
-        <p>It doesn’t matter if you already have a clear idea or just a concept in mind, I’m here to listen and help bring it to life. My goal is to turn your thoughts into solutions that truly work and represent you. If you need inspiration, guidance, or simply someone to help connect the dots, reach out! Together, we can create something extraordinary.</p>
-        <div class="button3">
-          <a href="https://wa.me/18099616926" target="_blank">Let's Chat</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer Section Start -->
-  <footer>
-    <div class="text">
-      <span>Created By <a href="#">JNRM</a> | &#169; 2025 All Rights Reserved</span>
-    </div>
-  </footer>
-
+  <script src="particles-data.js"></script>
+  <script src="particles.js"></script>
   <script src="script.js"></script>
 </body>
 
