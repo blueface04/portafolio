@@ -13,10 +13,14 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232036e6'/%3E%3Cpath d='M12 9l-6 7 6 7M20 9l6 7-6 7' fill='none' stroke='%23ffb02e' stroke-width='3.4'/%3E%3C/svg%3E" />
   <link rel="preload" href="fonts/anybody-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="app.css" media="(max-width: 860px)" id="app-css" />
   <script>
     document.documentElement.classList.add("js");
     // En el celular el portafolio funciona como un sistema: un inicio con iconos y cada sección a pantalla completa
-    if (matchMedia("(max-width: 860px)").matches) {
+    // El iPad usa siempre ese diseño, parado o acostado (Safari en iPad se presenta como una Mac con pantalla táctil)
+    window.small = matchMedia("(max-width: 860px)");
+    if (/iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) document.getElementById("app-css").media = (window.small = matchMedia("all")).media;
+    if (small.matches) {
       document.documentElement.classList.add("os");
       document.documentElement.dataset.app = /^#(proyectos|sobre-mi|habilidades|servicios|formacion|contacto)$/.test(location.hash) ? location.hash.slice(1) : "inicio";
     }

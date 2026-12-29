@@ -281,9 +281,9 @@
   };
 
   // Aro de luz de la portada. En el celular va más ceñido a la cabeza para que quepa entero bajo la barra
-  const small = matchMedia("(max-width: 860px), (max-width: 1000px) and (max-height: 500px)");
+  const low = matchMedia("(max-width: 1000px) and (max-height: 500px)");
   const halo = (h, top) => {
-    const fs = Math.min(h.width / D.faceRatio, h.height) || 300, s = small.matches;
+    const fs = Math.min(h.width / D.faceRatio, h.height) || 300, s = window.small.matches || low.matches;
     return { x: h.left + h.width / 2, y: top + h.height / 2 - fs * (s ? .045 : .1), r: fs * (s ? .43 : .47) };
   };
   const drift = S => !lively || S.frame || S.snapshot || S === dust ? 0 : S.alive ? .4 : 1;

@@ -82,7 +82,7 @@ window.createBackdrop = gl => {
     amber: rgb("#ffb02e", "#ffbd4d", "#ffd07a", "#0a1408")
   };
   // En el celular las secciones van seguidas: el morado sube para que cada cambio se note
-  const small = matchMedia("(max-width: 860px)"), clear = { violet: rgb("#2a1277", "#41209c", "#5f38cf", "#2a2050") };
+  const small = window.small, clear = { violet: rgb("#2a1277", "#41209c", "#5f38cf", "#2a2050") };
   const pal = k => (small.matches && clear[k]) || palettes[k];
   let scale = matchMedia("(pointer: coarse)").matches ? .42 : .5, W = 1, H = 1, tw = 1, th = 1;
   const resize = (w, h) => {

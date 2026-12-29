@@ -14,7 +14,7 @@ const touch = matchMedia("(pointer: coarse)").matches;
 const calm = document.documentElement.classList.contains("calm"); // Safari: fondo ligero
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
-const small = matchMedia("(max-width: 860px)");
+const small = window.small; // diseño de celular: pantallas angostas y iPad
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
 const canvas = $("#swarm");
@@ -115,7 +115,7 @@ const measure = () => {
 let wheelAt = 0, wheelDir = 0;
 addEventListener("wheel", e => { if (!e.ctrlKey && e.deltaY) { wheelAt = performance.now(); wheelDir = Math.sign(e.deltaY); } }, { passive: true });
 const settle = now => {
-  if (!lenis || !desktop.matches || !wheelAt || now - wheelAt < 90) return;
+  if (!lenis || !desktop.matches || os() || !wheelAt || now - wheelAt < 90) return;
   wheelAt = 0;
   const y = lenis.targetScroll, slack = vh * .04;
   const next = wheelDir > 0 ? stops.find(s => s >= y - slack) : stops.findLast(s => s <= y + slack);
