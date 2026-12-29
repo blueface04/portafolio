@@ -11,7 +11,7 @@ const lenis = window.Lenis && !reduced.matches && matchMedia("(pointer: fine)").
 const scrollToY = (y, o = {}) => lenis ? lenis.scrollTo(y, { duration: .95, easing: t => 1 - Math.pow(1 - t, 4), ...o }) : scrollTo({ top: y, behavior: reduced.matches ? "auto" : "smooth" });
 
 const touch = matchMedia("(pointer: coarse)").matches;
-const calm = document.documentElement.classList.contains("calm"); // Safari en el celular: fondo ligero
+const calm = document.documentElement.classList.contains("calm"); // Safari: fondo ligero
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
@@ -19,11 +19,12 @@ const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide
 const canvas = $("#swarm");
 let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 
-/* ---------- Fondo en Safari del celular: una imagen por sección, con borde de ola ---------- */
+/* ---------- Fondo en Safari: una imagen por sección, con borde de ola ---------- */
 const WAVE = 20;
 const live = calm && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
 const skies = [];
-const placeSkies = () => tops.forEach((t, i) => {
+let skyTimer = 0;
+const placeSkies = now => tops.forEach((t, i) => {
   let s = skies[i];
   if (!s) {
     const box = document.createElement("div"), layers = [0, 1].map(() => document.createElement("canvas"));
@@ -34,7 +35,9 @@ const placeSkies = () => tops.forEach((t, i) => {
   }
   const top = t.top - WAVE, h = t.h + WAVE * 2;
   s.box.style.top = top + "px"; s.box.style.height = h + "px";
-  if (s.w === vw && Math.abs(s.h - h) < h * .12) return;
+  if (s.w === vw && Math.abs(s.h - h) < h * (touch ? .12 : .02)) return;
+  // Al cambiar el tamaño de la ventana se pinta una sola vez, cuando termina
+  if (s.w && !touch && !now) { clearTimeout(skyTimer); skyTimer = setTimeout(() => placeSkies(true), 160); return; }
   s.w = vw; s.h = h;
   s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
 });

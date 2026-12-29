@@ -308,7 +308,7 @@
       if (calm) {
         // Figura quieta: se deja como está y la tarjeta gráfica descansa
         const near = lo.every((v, i) => Math.abs(v - pal[0][i]) < .004 && Math.abs(hi[i] - pal[1][i]) < .004);
-        const key = [scroll, W, H, ...pb.R.map(Math.round)].join();
+        const key = [scroll, W, H, ...pb.R.map(Math.round), ...(mamt > .01 ? [mouse.x, mouse.y + M, mamt.toFixed(2)] : [])].join();
         const quiet = !moving && near && !to.S.alive && !to.S.frame && heroAmt <= .01 && T - burstAt > 3.1;
         if (quiet && key === lastKey) return;
         lastKey = quiet ? key : "";
@@ -321,9 +321,9 @@
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
       attr(p, "bP", 3, 20, 0, to.S.buf); attr(p, "bQ", 2, 20, 12, to.S.buf); attr(p, "rnd", 4, 16, 0, rndBuf);
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
-      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y);
+      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y + M);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || calm || pb.k ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
       gl.drawArrays(gl.POINTS, 0, N);
@@ -331,7 +331,7 @@
       if (heroAmt > .01) {
         const g = ring; gl.useProgram(g.p); attr(g, "q", 4, 16, 0, ringBuf);
         for (const n of ["bP", "aQ", "bQ", "rnd", "aP"]) { const l = main.a(n); if (l >= 0 && l !== g.a("q")) gl.disableVertexAttribArray(l); }
-        gl.uniform3fv(g.u("trail[0]"), trail); gl.uniform2f(g.u("view"), W, H); gl.uniform3f(g.u("c"), face.x, face.y, face.r); gl.uniform1f(g.u("T"), T); gl.uniform1f(g.u("dpr"), dpr);
+        gl.uniform3fv(g.u("trail[0]"), M ? trail.map((v, i) => i % 3 === 1 ? v + M : v) : trail); gl.uniform2f(g.u("view"), W, H); gl.uniform3f(g.u("c"), face.x, face.y, face.r); gl.uniform1f(g.u("T"), T); gl.uniform1f(g.u("dpr"), dpr);
         gl.uniform1f(g.u("amt"), heroAmt * (still ? 1 : Math.min(1, T / 2.4))); gl.uniform3fv(g.u("lo"), [.45, .4, 1]); gl.uniform3fv(g.u("hi"), [1, .74, .34]);
         gl.drawArrays(gl.POINTS, 0, lite ? RING / 2 : RING);
       }

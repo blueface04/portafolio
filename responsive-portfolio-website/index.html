@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="style.css" />
   <script>
     document.documentElement.classList.add("js");
-    // Safari en el celular (y todo navegador de iPhone, que usa su mismo motor) lleva el fondo ligero; los demás, el animado
-    if (matchMedia("(pointer: coarse)").matches && /^Apple/.test(navigator.vendor)) document.documentElement.classList.add("calm");
+    // Safari (iPhone, iPad y Mac) lleva el fondo ligero; los demás navegadores, el animado
+    if (/^Apple/.test(navigator.vendor) && /Version\/.+Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|OPX\/|GSA\/|DuckDuckGo|Ddg\/|YaBrowser/.test(navigator.userAgent) && !navigator.brave) document.documentElement.classList.add("calm");
   </script>
 </head>
 
