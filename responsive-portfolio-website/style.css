@@ -45,13 +45,18 @@ ul { list-style: none; padding: 0; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; border-radius: 4px; }
 .contact :focus-visible { outline-color: var(--cobalt); }
 
-/* Capas: fondo vivo < partículas < contenido */
-#backdrop, #swarm { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* Alto fijo aunque la barra del navegador móvil aparezca o se esconda */
-@media (pointer: coarse) { #backdrop, #swarm { height: 100lvh; bottom: auto; } }
-#backdrop { z-index: 0; }
-#swarm { z-index: 1; }
-html:not(.gl) #swarm, html:not(.gl) #backdrop { display: none; }
+/* Capas: lienzo (fondo y partículas) < contenido. Todo el contenido va en una sola capa */
+body { position: relative; }
+main { position: relative; z-index: 2; }
+.gfx { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#swarm { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+/* En pantallas táctiles el lienzo va pegado a la página, con una franja extra arriba y abajo:
+   al deslizar, las figuras se mueven junto con el contenido aunque el dibujo llegue tarde */
+@media (pointer: coarse) {
+  .gfx { position: absolute; }
+  #swarm { height: 144vh; height: 144lvh; will-change: transform; }
+}
+html:not(.gl) .gfx { display: none; }
 .on-top { position: relative; z-index: 2; }
 
 .skip { position: fixed; left: 12px; top: -80px; z-index: 20; background: var(--amber); color: var(--ink); padding: 10px 16px; }
@@ -133,6 +138,9 @@ h1 span + span { animation-delay: .12s; }
   .js .screens:not(.in) .phone { transform: translateY(35%); opacity: 0; }
   .js .statement span { transition: none; opacity: 1; }
 }
+
+/* Con el dedo, los pasos se cambian con los botones, sin dejar la sección clavada */
+@media (pointer: coarse) { .js .skills { height: auto; } .js .stage { position: relative; } }
 
 /* Sobre mí */
 .about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 7vw; align-items: center; }
@@ -276,8 +284,9 @@ footer a { padding: 6px 0; }
   .screens, .project.first .screens { width: 100%; }
   .phone { width: 25%; border-width: 3px; border-radius: 12px; }
 
-  .about { grid-template-columns: 1fr; gap: 64px; padding-top: 110px; }
-  .photo { width: 70%; max-width: 320px; }
+  /* Espacio de sobra alrededor de la foto para que el marco de partículas se vea entero */
+  .about { grid-template-columns: 1fr; gap: 88px; padding-top: calc(var(--bar) + 92px); }
+  .photo { width: 66%; max-width: 320px; }
   .statement { font-size: 1.35rem; }
   dl div { grid-template-columns: 1fr; gap: 0; }
 
@@ -304,6 +313,15 @@ footer a { padding: 6px 0; }
   .demo:not([data-step="0"]) { padding: 18px; }
   .demo:not([data-step="0"]) img { width: 84px; height: 84px; }
   .demo:not([data-step="0"]) p { margin-bottom: 12px; }
+}
+
+/* Celular en horizontal: nombre a la izquierda, retrato a la derecha */
+@media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .hero { padding-bottom: 20px; }
+  .hero-face { left: auto; right: 2vw; top: calc(var(--bar) + 6px); width: 42vw; height: calc(100svh - var(--bar) - 6px); }
+  h1 { font-size: min(7.4vw, 17svh); }
+  .hero-copy p { font-size: 1rem; margin: 12px 0 14px; max-width: 20em; }
+  .hero-copy .btn { min-height: 46px; padding: 0 18px; font-size: .95rem; }
 }
 
 /* Ventanas muy bajas o movimiento reducido: la demostración se maneja con los botones, sin sección fija */

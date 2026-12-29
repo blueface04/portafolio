@@ -1,13 +1,11 @@
 // Fondo vivo: telas de luz que fluyen, con un eclipse detrás del retrato en la portada.
-// Se dibuja a baja resolución (es una imagen suave) para que cueste muy poco.
-(() => {
-  const canvas = document.getElementById("backdrop");
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false });
-  if (!gl) { window.backdrop = null; return; }
+// Se dibuja en una textura pequeña (es una imagen suave) y se estira en el mismo lienzo de las
+// partículas: Safari sufre mucho con dos lienzos WebGL a pantalla completa.
+window.createBackdrop = gl => {
 
   const FS = `precision highp float;
-  uniform vec2 res; uniform float t, edge, hero, scroll; uniform vec3 face; uniform vec2 mouse;
-  uniform vec3 A[4], B[4];
+  uniform vec2 res; uniform float t, edge, edge2, hero, scroll; uniform vec3 face; uniform vec2 mouse;
+  uniform vec3 A[4], B[4], C[4];
   vec3 paint(vec3 c0, vec3 c1, vec3 c2, vec3 hot, float v, float fold){
     vec3 c = mix(c0, c1, smoothstep(.2, 1., v));
     c = mix(c, c2, fold * .75);
@@ -34,6 +32,7 @@
 
     vec3 a = paint(A[0], A[1], A[2], A[3], v, fold);
     vec3 b = paint(B[0], B[1], B[2], B[3], v, fold);
+    vec3 d = paint(C[0], C[1], C[2], C[3], v, fold);
 
     // Eclipse: silueta oscura con corona encendida
     if (hero > .001) {
@@ -46,9 +45,10 @@
     }
 
     // El cambio de sección avanza como una ola
-    float wave = (sin(px.x / res.x * 9. + t * .9) + sin(px.x / res.x * 17. - t * 1.3) * .5) * .016 * res.y * smoothstep(0., .15, edge / res.y) * smoothstep(1., .85, edge / res.y);
+    float ripple = (sin(px.x / res.x * 9. + t * .9) + sin(px.x / res.x * 17. - t * 1.3) * .5) * .016 * res.y, e1 = edge / res.y;
+    float wave = ripple * smoothstep(0., .15, e1) * (1. - smoothstep(.85, 1., e1));
     vec3 c = mix(a, b, smoothstep(-2., 2., px.y - edge - wave));
-    c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 200.;
+    c = mix(c, d, smoothstep(-2., 2., px.y - edge2 - ripple));
     gl_FragColor = vec4(c, 1.);
   }`;
   const sh = (type, src) => {
@@ -56,14 +56,21 @@
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
     return s;
   };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog); gl.useProgram(prog);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(prog, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const U = {}; ["res", "t", "edge", "hero", "scroll", "face", "mouse", "A", "B"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  const link = fs => {
+    const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}"));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+    return p;
+  };
+  const prog = link(FS);
+  // Estira la textura y suma un grano mínimo para que los degradados no muestren franjas
+  const copy = link(`precision highp float; varying vec2 uv; uniform sampler2D tex;
+    void main(){ gl_FragColor = vec4(texture2D(tex, uv).rgb + (fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))) - .5) / 200., 1.); }`);
+  const quad = gl.createBuffer(), tex = gl.createTexture(), fbo = gl.createFramebuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const U = {}; ["res", "t", "edge", "edge2", "hero", "scroll", "face", "mouse", "A", "B", "C"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
 
   // base, pliegue, brillo del pliegue, destello
   const rgb = (...hex) => new Float32Array(hex.flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)));
@@ -74,24 +81,35 @@
     cobalt: rgb("#1c30d6", "#2438ea", "#3a50fb", "#101440"),
     amber: rgb("#ffb02e", "#ffbd4d", "#ffd07a", "#0a1408")
   };
-  let scale = matchMedia("(pointer: coarse)").matches ? .26 : .5, W = 0, H = 0;
+  let scale = matchMedia("(pointer: coarse)").matches ? .26 : .5, W = 1, H = 1, tw = 1, th = 1;
   const resize = (w, h) => {
     W = w; H = h;
-    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    tw = Math.max(1, Math.round(w * scale)); th = Math.max(1, Math.round(h * scale));
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
-  window.backdrop = {
+  return {
     resize,
     setScale(s) { scale = s; resize(W, H); },
     draw(o) {
-      const k = canvas.height / H;
-      gl.uniform2f(U.res, canvas.width, canvas.height);
+      const k = th / H;
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, tw, th); gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(U.res, tw, th);
       gl.uniform1f(U.t, o.t); gl.uniform1f(U.hero, o.hero); gl.uniform1f(U.scroll, o.scroll / H * .35);
-      gl.uniform1f(U.edge, o.edge * k);
+      gl.uniform1f(U.edge, o.edge * k); gl.uniform1f(U.edge2, o.edge2 * k);
       gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k);
       gl.uniform2f(U.mouse, o.mx * k, o.my * k);
-      gl.uniform3fv(U.A, palettes[o.top]); gl.uniform3fv(U.B, palettes[o.bottom]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform3fv(U.A, palettes[o.top]); gl.uniform3fv(U.B, palettes[o.bottom]); gl.uniform3fv(U.C, palettes[o.last]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.useProgram(copy); gl.bindTexture(gl.TEXTURE_2D, tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.enable(gl.BLEND);
     }
   };
-})();
+};

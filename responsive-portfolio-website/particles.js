@@ -1,29 +1,40 @@
 // Enjambre de partículas (WebGL). Pasa de una forma a otra según la sección.
 (() => {
   const canvas = document.getElementById("swarm");
-  const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
   const D = window.SWARM_DATA;
   if (!gl || !D) { document.documentElement.classList.add("no-swarm"); window.swarm = null; return; }
 
   /* ---------- Formas: x, y, z centrados; s = tamaño relativo; t = tono ---------- */
-  const raw = Uint8Array.from(atob(D.face), c => c.charCodeAt(0));
-  const ALL = raw.length / 6;
-  // En pantallas táctiles se usan menos partículas, algo más grandes: se ve igual y cuesta menos
-  const lite = matchMedia("(pointer: coarse)").matches, N = lite ? Math.round(ALL * .72) : ALL;
+  // El retrato llega como un mapa de luz (0 = fuera de la figura) y aquí se convierte en una
+  // cuadrícula completa con los puntos que cada equipo puede mover, sin huecos
+  const lite = matchMedia("(pointer: coarse)").matches;
+  const light = Uint8Array.from(atob(D.face), c => c.charCodeAt(0)), mw = D.faceW, mh = light.length / mw, ratio = D.faceRatio;
+  const facePoints = [];
+  const inside = light.reduce((n, v) => n + (v > 0), 0) / light.length;
+  const step = Math.sqrt(ratio * inside / ((lite ? 12500 : 17000) * .88));
+  for (let y = step / 2, row = 0; y < 1; y += step * .88, row++) for (let x = step / 2 + (row % 2) * step / 2; x < ratio; x += step) {
+    const u = x / ratio, fx = Math.min(mw - 1.01, Math.max(0, u * mw - .5)), fy = Math.min(mh - 1.01, Math.max(0, y * mh - .5)), a = fx | 0, b = fy | 0, k = b * mw + a;
+    if (!light[(y * mh | 0) * mw + (u * mw | 0)]) continue;
+    if (Math.random() > Math.min(1, (1 - y) / .17, u / .12, (1 - u) / .12)) continue; // el traje se deshace en los bordes
+    const px = fx - a, py = fy - b, q = i => light[i] || light[k] || light[k + 1];
+    const t = ((q(k) * (1 - px) + q(k + 1) * px) * (1 - py) + (q(k + mw) * (1 - px) + q(k + mw + 1) * px) * py - 1) / 254;
+    const X = u * 1066 - 545, Y = y * 1168 - 478; // volumen de la cabeza y la nariz
+    const z = Math.min(1.2, Math.sqrt(Math.max(0, 1 - (X / 430) ** 2 - (Y / 690) ** 2)) + .16 * Math.exp(-(((X + 10) / 68) ** 2) - ((Y - 30) / 105) ** 2)) / 1.2;
+    facePoints.push([x - ratio / 2, y - .5, (z - .5) * .5, .42 + .68 * Math.pow(Math.max(0, t), .8), Math.max(0, t)]);
+  }
+  for (let i = facePoints.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [facePoints[i], facePoints[j]] = [facePoints[j], facePoints[i]]; }
+  const N = facePoints.length;
   const make = (w, h, dot, fill, opt = {}) => {
     const p = new Float32Array(N * 5);
     for (let i = 0; i < N; i++) p.set(fill(i), i * 5);
-    return { w, h, dot, p, sway: .25, ...opt };
+    return { w, h, dot, p, sway: 0, ...opt }; // sin balanceo: las figuras se quedan en su lugar
   };
   const R = Math.random;
   const gauss = () => (R() + R() + R() - 1.5) / 1.5;
 
-  const xy = new Uint16Array(raw.buffer, 0, ALL * 2);
   const builders = {
-    face: () => make(D.faceRatio, 1, 1 / 128, i => {
-      const t = raw[ALL * 4 + i * 2 + 1] / 255;
-      return [(xy[i * 2] / 65535 - .5) * D.faceRatio, xy[i * 2 + 1] / 65535 - .5, (raw[ALL * 4 + i * 2] / 255 - .5) * .5, .42 + .62 * t, t];
-    }, { sway: .38 }),
+    face: () => make(ratio, 1, step, i => facePoints[i], { sway: .26, alive: true }),
 
     // Borde de la foto que se deshace hacia afuera
     // (x = lugar en el borde, y = edad, z = velocidad; el movimiento lo hace la tarjeta gráfica)
@@ -35,7 +46,7 @@
       const side = k < 4 ? 1 : k < 8 ? -1 : R() * 2 - 1;
       const yy = k < 8 ? y : Math.round(y * 42) / 42, tt = k < 8 ? th : yy * Math.PI * 7;
       return [Math.cos(tt) * .42 * side + gauss() * .03, yy + gauss() * .004, Math.sin(tt) * .42 * side + gauss() * .03, k < 8 ? .5 + R() * .7 : .5, k < 4 ? 1 : k < 8 ? .12 : .4];
-    }, { stretch: true, spin: .5, sway: 0, fixedDot: 2.6 }),
+    }, { stretch: true, fixedDot: 2.6 }),
 
     map: () => {
       const poly = D.map, c = document.createElement("canvas").getContext("2d"), path = new Path2D();
@@ -46,7 +57,7 @@
         else do { x = R(); y = R() * .67; } while (!c.isPointInPath(path, x * 1000, y * 1000));
         const d = Math.hypot(x - .565, y - .418);
         return [x - .5, y - .335, 0, .45 + R() * .5, Math.max(0, 1 - d * 5)];
-      }, { sway: .12 });
+      });
     }
   };
 
@@ -101,13 +112,13 @@
     const cache = {};
     return { p, u: n => cache[n] !== undefined ? cache[n] : (cache[n] = gl.getUniformLocation(p, n)), a: n => gl.getAttribLocation(p, n) };
   };
-  const FS = `precision mediump float;uniform vec3 lo,hi;varying float vt;varying float va;
-    void main(){float r=length(gl_PointCoord-.5);float k=(1.-smoothstep(.34,.5,r))*va;gl_FragColor=vec4(mix(lo,hi,vt)*k,k);}`;
+  const FS = `precision mediump float;uniform vec3 lo,hi;varying float vt,va,vh;
+    void main(){float r=length(gl_PointCoord-.5);float k=(1.-smoothstep(.34,.5,r))*va;gl_FragColor=vec4(mix(mix(lo,hi,vt),vec3(1.,.95,.84),vh)*k,k);}`;
 
   const main = program(`precision highp float;
     attribute vec3 aP,bP; attribute vec2 aQ,bQ; attribute vec4 rnd;
-    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse; uniform float T,prog,burst,dpr,shine,mamt;
-    varying float vt,va;
+    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive; uniform float T,prog,burst,dpr,shine,mamt;
+    varying float vt,va,vh;
     // Devuelve x, y, tamaño y tono en píxeles de pantalla
     vec4 place(vec3 p, vec2 q, vec4 R, vec4 M, float k){
       if (k > 1.5) return vec4(p.xy + R.xy, q);
@@ -130,7 +141,7 @@
       float mid = e * (1. - e) * 4.;
       vec2 dir = vec2(cos(rnd.w * 6.283), sin(rnd.w * 6.283));
       S.xy += mid * (dir * (30. + 130. * rnd.y) + vec2(sin(S.y * .012 + rnd.z * 3.), cos(S.x * .012)) * 40.);
-      S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * (.35 + .5 * rnd.z);
+      S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * (.35 + .5 * rnd.z) * mix(alive.x, alive.y, e);
       vec2 d = S.xy - mouse; float l = length(d) + .001;
       S.xy += d / l * smoothstep(95., 0., l) * 42. * mamt;
       S.xy += dir * burst * (60. + 330. * rnd.z);
@@ -138,13 +149,16 @@
       float g = exp(-pow(((S.x - bR.x) / bR.z + (S.y - bR.y) / bR.w * .35 - band + .5) * 9., 2.)) * shine * e;
       gl_Position = vec4(S.x / view.x * 2. - 1., 1. - S.y / view.y * 2., 0., 1.);
       gl_PointSize = max(S.z * (1. + .55 * g) * dpr, 1.);
-      vt = clamp(S.w + g * .45, 0., 1.); va = 1.;
+      float portrait = mix(alive.x, alive.y, e); // en el retrato, la sombra es más tenue y la luz casi blanca
+      vt = clamp(S.w + g * mix(.45, .15, portrait), 0., 1.); vt = mix(vt, smoothstep(.12, .72, vt), portrait);
+      va = mix(1., .72 + .28 * smoothstep(0., .5, S.w), portrait); vh = portrait * smoothstep(.72, 1., S.w) * .6;
     }`, FS);
 
   // Anillo que orbita la cabeza en la portada
   const RING = 5200;
-  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; uniform vec3 trail[10]; varying float vt,va;
+  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; uniform vec3 trail[10]; varying float vt,va,vh;
     void main(){
+      vh = 0.;
       float a = q.x + T * (.16 + .16 * (1.6 - q.y)), r = q.y * c.z;
       vec3 p = vec3(cos(a) * r, q.z * c.z, sin(a) * r);
       float tl = .3, ro = -.3 + sin(T * .2) * .06;
@@ -168,6 +182,7 @@
       gl_PointSize = max((.8 + q.w * 1.9) * f * dpr, 1.);
     }`, FS);
 
+  const backdrop = window.createBackdrop(gl);
   const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
   const rnd = new Float32Array(N * 4).map(R), rndBuf = buffer(rnd);
   const ringBuf = buffer(new Float32Array(RING * 4).map((_, i) => {
@@ -181,7 +196,7 @@
   };
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  let W = 1, H = 1, dpr = 1, maxDpr = 1.5, count = N;
+  let W = 1, H = 1, dpr = 1, maxDpr = 1.5;
   const resize = (w, h) => {
     W = w; H = h; dpr = Math.min(devicePixelRatio || 1, maxDpr);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -199,18 +214,18 @@
   const dust = { w: 1, h: 1, dot: 1, stretch: true, sway: 0, fixedDot: 1.6, p: new Float32Array(N * 5).map((_, i) => i % 5 === 2 ? 0 : i % 5 < 2 ? (R() - .5) * 1.3 : R()) };
   dust.buf = buffer(dust.p);
   const frozen = { p: new Float32Array(N * 5), buf: gl.createBuffer(), snapshot: true, y: 0 };
-  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, spin = 0, burstAt = -9, mamt = 0;
+  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0;
   const mouse = { x: -999, y: -999, nx: 0, ny: 0, on: 0 };
 
   const pose = (o, scroll, T) => {
     const S = o.S;
     if (S.snapshot) return { R: [0, S.y - scroll, 1, 1], M: [1, 0, 0, 1], k: 2 };
-    const r = o.el ? o.el.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
+    const r = o.el ? o.el.getBoundingClientRect() : { left: 0, top: -M, width: W, height: H };
     const fit = Math.min(r.width / S.w, r.height / S.h);
-    const ang = S.spin ? spin * S.spin : S.sway * (ax * 2 + Math.sin(T / 2.6) * .3);
+    const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3);
     return {
-      R: [r.left + r.width / 2, r.top + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
-      M: [Math.cos(ang), Math.sin(ang), S.spin ? 0 : ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
+      R: [r.left + r.width / 2, r.top + M + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
+      M: [Math.cos(ang), Math.sin(ang), ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
       k: S.frame ? 1 : 0
     };
   };
@@ -253,7 +268,7 @@
 
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
-    resize, lite,
+    resize(w, h, margin) { M = margin; resize(w, h); backdrop.resize(w, h); }, lite,
     mouse(x, y, on) {
       // Deja una marca cada pocos píxeles; cada marca se apaga sola
       const h = head * 3;
@@ -262,10 +277,10 @@
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
     shapes: Object.keys(builders),
-    setQuality(q) { maxDpr = [1.5, 1, 1][q]; count = q > 1 ? Math.round(N * .6) : N; resize(W, H); },
-    // Devuelve el centro y radio del retrato, para que el fondo dibuje el eclipse ahí
-    draw(el, T, dt, scroll, still, heroEl, heroAmt) {
-      ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4)); spin += still ? 0 : dt;
+    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); backdrop.setScale(lite ? .2 : [.5, .34, .22][q]); },
+    // bg = datos del fondo; M = franja extra de lienzo arriba y abajo de la pantalla
+    draw(el, T, dt, scroll, still, heroEl, heroAmt, bg) {
+      ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4));
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
       for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));
       const S = shape(el.dataset.shape);
@@ -280,28 +295,27 @@
       const pal = palettes[el.dataset.palette || "night"], c = still ? 1 : 1 - Math.exp(-dt * 6);
       for (let i = 0; i < 3; i++) { lo[i] += (pal[0][i] - lo[i]) * c; hi[i] += (pal[1][i] - hi[i]) * c; }
 
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
+      const face = { x: h.left + h.width / 2, y: h.top + M + h.height / 2 - fs * .1, r: fs * .47 };
+      bg.face = face; backdrop.draw(bg);
       const p = main; gl.useProgram(p.p);
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
       attr(p, "bP", 3, 20, 0, to.S.buf); attr(p, "bQ", 2, 20, 12, to.S.buf); attr(p, "rnd", 4, 16, 0, rndBuf);
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
-      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y);
+      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr * Math.pow(ALL / count, .3)); gl.uniform1f(p.u("shine"), still || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || pb.k ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
-      gl.drawArrays(gl.POINTS, 0, count);
+      gl.drawArrays(gl.POINTS, 0, N);
 
-      const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
-      const face = { x: h.left + h.width / 2, y: h.top + h.height / 2 - fs * .1, r: fs * .47 };
       if (heroAmt > .01) {
         const g = ring; gl.useProgram(g.p); attr(g, "q", 4, 16, 0, ringBuf);
         for (const n of ["bP", "aQ", "bQ", "rnd", "aP"]) { const l = main.a(n); if (l >= 0 && l !== g.a("q")) gl.disableVertexAttribArray(l); }
         gl.uniform3fv(g.u("trail[0]"), trail); gl.uniform2f(g.u("view"), W, H); gl.uniform3f(g.u("c"), face.x, face.y, face.r); gl.uniform1f(g.u("T"), T); gl.uniform1f(g.u("dpr"), dpr);
         gl.uniform1f(g.u("amt"), heroAmt * (still ? 1 : Math.min(1, T / 2.4))); gl.uniform3fv(g.u("lo"), [.45, .4, 1]); gl.uniform3fv(g.u("hi"), [1, .74, .34]);
-        gl.drawArrays(gl.POINTS, 0, lite || count < N ? RING / 2 : RING);
+        gl.drawArrays(gl.POINTS, 0, lite ? RING / 2 : RING);
       }
-      return face;
     }
   };
   document.documentElement.classList.add("gl");

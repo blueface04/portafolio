@@ -15,15 +15,16 @@ const touch = matchMedia("(pointer: coarse)").matches;
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
-let vw = 0, vh = 0, ch = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+const canvas = $("#swarm");
+let vw = 0, vh = 0, ch = 0, margin = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 const measure = () => {
   const y = scrollY, page = el => el.getBoundingClientRect().top + y;
   const w = document.documentElement.clientWidth, h = innerHeight;
   // En el celular la barra del navegador cambia el alto al deslizar: eso no debe rehacer los lienzos
   const barOnly = w === vw && touch && Math.abs(h - vh) < 160;
   if ((w !== vw || h !== vh) && !barOnly) {
-    vw = w; vh = h; ch = $("#swarm").clientHeight || h;
-    window.swarm?.resize(vw, ch); window.backdrop?.resize(vw, ch);
+    vw = w; vh = h; ch = canvas.clientHeight || h; margin = touch ? Math.round(ch * 22 / 144) : 0;
+    window.swarm?.resize(vw, ch, margin);
   }
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
@@ -190,7 +191,7 @@ let quality = 0, slow = 0, warm = 0;
 const watch = ms => {
   if (++warm < 40 || quality > 1 || ms > 200) return;
   slow = ms > 21 ? slow + 1 : Math.max(0, slow - .5);
-  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); window.backdrop?.setScale(touch ? .2 : [.5, .34, .22][quality]); }
+  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); }
 };
 
 let lastY = -1;
@@ -212,15 +213,17 @@ const frame = now => {
     if (s < score) { score = s; best = m; }
   }
   const heroAmt = clamp(1.15 - y / (vh * .85));
-  const face = window.swarm.draw(best.el, time, still ? 1 : dt, y, still, heroFace, heroAmt);
-
-  if (window.backdrop) {
-    let i = 0;
-    while (i < tops.length - 1 && tops[i + 1].top <= y) i++;
-    const n = tops[Math.min(i + 1, tops.length - 1)], edge = i < tops.length - 1 ? n.top - y : ch * 3;
-    softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-    window.backdrop.draw({ t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge > ch ? ch * 3 : edge, face, mx: softX, my: softY, top: tops[i].el.dataset.bg, bottom: n.el.dataset.bg });
-  }
+  // Hasta tres secciones pueden verse a la vez dentro del lienzo
+  const top = y - margin;
+  let i = 0;
+  while (i < tops.length - 1 && tops[i + 1].top <= top) i++;
+  const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch ? tops[k].top - top : ch * 3;
+  softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
+  if (touch) canvas.style.transform = `translate3d(0,${top}px,0)`;
+  window.swarm.draw(best.el, time, still ? 1 : dt, y, still, heroFace, heroAmt, {
+    t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
+    top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
+  });
   if (y !== lastY) { updatePage(y); lastY = y; }
 };
 
@@ -252,6 +255,7 @@ setLang(saved === "en" ? "en" : "es");
 /* ---------- Arranque ---------- */
 const remeasure = () => { measure(); skillsRun = skills.offsetHeight - vh; lastY = -1; };
 remeasure();
+if (!sticky) setStep(0);
 new ResizeObserver(remeasure).observe(document.body);
 addEventListener("resize", () => { if (!touch || document.documentElement.clientWidth !== vw) remeasure(); });
 document.fonts?.ready.then(remeasure);
