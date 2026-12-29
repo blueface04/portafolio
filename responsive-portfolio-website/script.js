@@ -136,7 +136,6 @@ document.addEventListener("click", e => {
 /* ---------- Celular: inicio con iconos y cada sección como una app ---------- */
 const HOME = "inicio", ids = sections.map(s => s.id).filter(id => id !== HOME);
 const appLinks = $$(".apps a"), nameOf = id => $("span", appLinks[ids.indexOf(id)]).textContent;
-const tints = { proyectos: "#1c30d6", "sobre-mi": "#5a2ad8", habilidades: "#0f7fa8", servicios: "#b3267f", formacion: "#7a35c9", contacto: "#c96a10" };
 
 // Iconos: el mismo polvo de luz que forma las figuras
 const glyphs = {
@@ -176,12 +175,12 @@ const wanted = () => ids.includes(location.hash.slice(1)) ? location.hash.slice(
 const buildApps = () => {
   if (nexts.length) return;
   document.body.append(veil, splash);
-  appLinks.forEach((a, i) => { a.style.setProperty("--c", tints[ids[i]]); drawIcon($("canvas", a), ids[i]); });
+  appLinks.forEach((a, i) => { drawIcon($("canvas", a), ids[i]); });
   ids.forEach((id, i) => {
     const to = ids[i + 1] || HOME, a = document.createElement("a");
     a.className = "next on-top"; a.href = "#" + to;
     a.innerHTML = "<span></span><strong></strong>";
-    if (to !== HOME) { const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); a.style.setProperty("--c", tints[to]); drawIcon(cv, to); a.append(cv); }
+    if (to !== HOME) { const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); drawIcon(cv, to); a.append(cv); }
     const foot = $("footer", $("#" + id)); foot ? foot.before(a) : $("#" + id).append(a);
     nexts.push({ a, to });
   });
@@ -196,7 +195,7 @@ const nameApps = () => {
 
 const show = id => {
   app = root.dataset.app = id;
-  if (id !== HOME) { root.style.setProperty("--c", tints[id]); drawIcon(hereIcon, id); here.textContent = nameOf(id); }
+  if (id !== HOME) { drawIcon(hereIcon, id); here.textContent = nameOf(id); }
   scrollTo({ top: 0, behavior: "instant" });
   flowAt = 0;
   remeasure();
@@ -212,7 +211,7 @@ const turn = async id => {
   const full = `translate(${(w - side) / 2}px,${(h - side) / 2}px) scale(1)`, size = 132;
   const small = el => { const r = el.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - size / 2}px,${r.top + r.height / 2 - size / 2}px) scale(${Math.max(r.width, 40) / size})`; };
   const mid = `translate(${(w - size) / 2}px,${(h - size) / 2}px) scale(1)`;
-  veil.style.cssText = `width:${side}px;height:${side}px;--c:${tints[tint]}`;
+  veil.style.cssText = `width:${side}px;height:${side}px`;
   drawIcon(splash, tint);
   const src = fromEl?.isConnected && $("canvas", fromEl) || $("canvas", home);
   const visible = src.getBoundingClientRect().width > 0, runs = [];
