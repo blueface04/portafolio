@@ -95,7 +95,7 @@ window.createBackdrop = gl => {
   return {
     resize,
     setScale(s) { scale = s; resize(W, H); },
-    // Fondo de una sección como imagen fija (celular): el navegador la desliza sin ayuda del código
+    // Fondo de una sección como imagen fija (Safari del celular): el navegador la desliza sin ayuda del código
     paint(cv, o) {
       const k = .45, w = Math.round(o.w * k), h = Math.round(o.h * k), far = h * 9;
       const t2 = gl.createTexture(), px = new Uint8Array(w * h * 4);

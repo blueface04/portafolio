@@ -1,7 +1,8 @@
 // Enjambre de partículas (WebGL). Pasa de una forma a otra según la sección.
 (() => {
   const canvas = document.getElementById("swarm");
-  const gl = canvas.getContext("webgl", { alpha: matchMedia("(pointer: coarse)").matches, antialias: false, depth: false, powerPreference: "high-performance" });
+  const calm = document.documentElement.classList.contains("calm"); // el fondo va aparte, en imágenes
+  const gl = canvas.getContext("webgl", { alpha: calm, antialias: false, depth: false, powerPreference: "high-performance" });
   const D = window.SWARM_DATA;
   if (!gl || !D) { document.documentElement.classList.add("no-swarm"); window.swarm = null; return; }
 
@@ -268,7 +269,7 @@
 
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
-    resize(w, h) { resize(w, h); lastKey = ""; if (!lite) backdrop.resize(w, h); }, lite,
+    resize(w, h) { resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
     // ¿Hay partículas viajando? Entonces el lienzo debe cubrir toda la pantalla
     get busy() { return moving; },
     paint(cv, o, heroEl) {
@@ -284,7 +285,7 @@
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
     shapes: Object.keys(builders),
-    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!lite) backdrop.setScale([.5, .34, .22][q]); },
+    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.26, .22, .18] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
     draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg) {
       M = margin;
@@ -304,7 +305,7 @@
       for (let i = 0; i < 3; i++) { lo[i] += (pal[0][i] - lo[i]) * c; hi[i] += (pal[1][i] - hi[i]) * c; }
 
       moving = prog < 1;
-      if (lite) {
+      if (calm) {
         // Figura quieta: se deja como está y la tarjeta gráfica descansa
         const near = lo.every((v, i) => Math.abs(v - pal[0][i]) < .004 && Math.abs(hi[i] - pal[1][i]) < .004);
         const key = [scroll, W, H, ...pb.R.map(Math.round)].join();
@@ -315,7 +316,7 @@
 
       const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
       const face = { x: h.left + h.width / 2, y: h.top + M + h.height / 2 - fs * .1, r: fs * .47 };
-      if (lite) { gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.COLOR_BUFFER_BIT); } else { bg.face = face; backdrop.draw(bg); }
+      if (calm) { gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.COLOR_BUFFER_BIT); } else { bg.face = face; backdrop.draw(bg); }
       const p = main; gl.useProgram(p.p);
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
       attr(p, "bP", 3, 20, 0, to.S.buf); attr(p, "bQ", 2, 20, 12, to.S.buf); attr(p, "rnd", 4, 16, 0, rndBuf);
@@ -337,5 +338,5 @@
     }
   };
   document.documentElement.classList.add("gl");
-  canvas.addEventListener("webglcontextlost", () => { if (!lite) document.documentElement.classList.remove("gl"); document.documentElement.classList.add("no-swarm"); window.swarm = null; });
+  canvas.addEventListener("webglcontextlost", () => { if (!calm) document.documentElement.classList.remove("gl"); document.documentElement.classList.add("no-swarm"); window.swarm = null; });
 })();

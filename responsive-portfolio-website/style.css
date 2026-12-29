@@ -50,19 +50,18 @@ body { position: relative; }
 main { position: relative; z-index: 2; }
 .gfx { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 #swarm { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-/* En pantallas táctiles el fondo son imágenes pegadas a la página y las anima el navegador, no el
+@media (pointer: coarse) { .gfx { bottom: auto; height: 100vh; height: 100lvh; } }
+/* Safari en el celular: el fondo son imágenes pegadas a la página y las anima el navegador, no el
    código: así no se traba al deslizar. El lienzo de partículas también se queda quieto en la página */
-@media (pointer: coarse) {
-  .gfx { position: absolute; }
-  #swarm { height: 200vh; height: 200lvh; z-index: 1; will-change: transform; }
-  .no-swarm #swarm { display: none; }
-  .sky { position: absolute; left: 0; width: 100%; overflow: hidden; }
-  .sky canvas { position: absolute; max-width: none; top: -7%; left: -7%; width: 114%; height: 114%; animation: drift 17s ease-in-out infinite alternate; animation-play-state: paused; }
-  .sky canvas + canvas { opacity: 0; animation: drift 17s ease-in-out infinite alternate, breathe 8s ease-in-out infinite alternate; animation-play-state: paused; }
-  .sky.hero-sky canvas { top: 0; left: 0; width: 100%; height: 100%; animation-name: none; }
-  .sky.hero-sky canvas + canvas { animation-name: none, breathe; }
-  .sky.live canvas, .sky.live canvas + canvas { animation-play-state: running; }
-}
+.calm .gfx { position: absolute; bottom: 0; height: auto; }
+.calm #swarm { height: 200vh; height: 200lvh; z-index: 1; will-change: transform; }
+.calm.no-swarm #swarm { display: none; }
+.calm .sky { position: absolute; left: 0; width: 100%; overflow: hidden; }
+.calm .sky canvas { position: absolute; max-width: none; top: -7%; left: -7%; width: 114%; height: 114%; animation: drift 17s ease-in-out infinite alternate; animation-play-state: paused; }
+.calm .sky canvas + canvas { opacity: 0; animation: drift 17s ease-in-out infinite alternate, breathe 8s ease-in-out infinite alternate; animation-play-state: paused; }
+.calm .sky.hero-sky canvas { top: 0; left: 0; width: 100%; height: 100%; animation-name: none; }
+.calm .sky.hero-sky canvas + canvas { animation-name: none, breathe; }
+.calm .sky.live canvas, .calm .sky.live canvas + canvas { animation-play-state: running; }
 @keyframes drift { from { transform: translate3d(-3%, -2.5%, 0) scale(1); } to { transform: translate3d(3%, 2.5%, 0) scale(1.06); } }
 @keyframes breathe { from { opacity: 0; } to { opacity: 1; } }
 html:not(.gl) .gfx { display: none; }

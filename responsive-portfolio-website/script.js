@@ -11,6 +11,7 @@ const lenis = window.Lenis && !reduced.matches && matchMedia("(pointer: fine)").
 const scrollToY = (y, o = {}) => lenis ? lenis.scrollTo(y, { duration: .95, easing: t => 1 - Math.pow(1 - t, 4), ...o }) : scrollTo({ top: y, behavior: reduced.matches ? "auto" : "smooth" });
 
 const touch = matchMedia("(pointer: coarse)").matches;
+const calm = document.documentElement.classList.contains("calm"); // Safari en el celular: fondo ligero
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
@@ -18,9 +19,9 @@ const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide
 const canvas = $("#swarm");
 let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 
-/* ---------- Fondo en el celular: una imagen por sección, con borde de ola ---------- */
+/* ---------- Fondo en Safari del celular: una imagen por sección, con borde de ola ---------- */
 const WAVE = 20;
-const live = touch && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
+const live = calm && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
 const skies = [];
 const placeSkies = () => tops.forEach((t, i) => {
   let s = skies[i];
@@ -55,7 +56,7 @@ const measure = () => {
     return { el: a, top: page(base), h: base.offsetHeight };
   });
   screens.forEach(s => { s.top = page(s.box); });
-  if (touch && window.swarm) placeSkies();
+  if (calm && window.swarm) placeSkies();
   // Paradas: cada una deja una pantalla completa a la vista
   const list = [];
   $$("[data-stop]").forEach(el => {
@@ -212,7 +213,7 @@ let skillsRun = 0;
 let quality = 0, slow = 0, warm = 0;
 const watch = ms => {
   if (++warm < 40 || quality > 1 || ms > 200) return;
-  slow = ms > (touch ? 40 : 21) ? slow + 1 : Math.max(0, slow - .5);
+  slow = ms > (calm ? 40 : 21) ? slow + 1 : Math.max(0, slow - .5);
   if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); }
 };
 
@@ -237,7 +238,7 @@ const frame = now => {
   const heroAmt = clamp(1.15 - y / (vh * .85));
   // Hasta tres secciones pueden verse a la vez dentro del lienzo
   let top = y;
-  if (touch) {
+  if (calm) {
     // El lienzo solo cambia de sitio cuando lo que hay que ver se sale de él
     const all = window.swarm.busy || heroAmt > .01;
     const a = all ? y : Math.max(y, best.top - 90), b = all ? y + vh : Math.min(y + vh, best.top + best.h + 90);
@@ -251,7 +252,7 @@ const frame = now => {
   while (i < tops.length - 1 && tops[i + 1].top <= top) i++;
   const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch ? tops[k].top - top : ch * 3;
   softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, touch ? null : {
+  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, calm ? null : {
     t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
     top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
   });
