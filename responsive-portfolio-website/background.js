@@ -4,7 +4,7 @@
 window.createBackdrop = gl => {
 
   const FS = `precision highp float;
-  uniform vec2 res; uniform float t, edge, edge2, hero, scroll; uniform vec3 face; uniform vec2 mouse;
+  uniform vec2 res; uniform float t, edge, edge2, hero, scroll, unit; uniform vec3 face; uniform vec2 mouse;
   uniform vec3 A[4], B[4], C[4];
   vec3 paint(vec3 c0, vec3 c1, vec3 c2, vec3 hot, float v, float fold){
     vec3 c = mix(c0, c1, smoothstep(.2, 1., v));
@@ -13,7 +13,7 @@ window.createBackdrop = gl => {
   }
   void main(){
     vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
-    vec2 uv = (px - .5 * res) / res.y;
+    vec2 uv = (px - .5 * res) / unit;
     vec2 f = (px - face.xy) / face.z;
     float r = length(f * vec2(1.12, .84));
     float ang = atan(f.y, f.x);
@@ -70,7 +70,7 @@ window.createBackdrop = gl => {
   const quad = gl.createBuffer(), tex = gl.createTexture(), fbo = gl.createFramebuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const U = {}; ["res", "t", "edge", "edge2", "hero", "scroll", "face", "mouse", "A", "B", "C"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  const U = {}; ["res", "t", "edge", "edge2", "hero", "scroll", "unit", "face", "mouse", "A", "B", "C"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
 
   // base, pliegue, brillo del pliegue, destello
   const rgb = (...hex) => new Float32Array(hex.flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)));
@@ -95,13 +95,36 @@ window.createBackdrop = gl => {
   return {
     resize,
     setScale(s) { scale = s; resize(W, H); },
+    // Fondo de una sección como imagen fija (celular): el navegador la desliza sin ayuda del código
+    paint(cv, o) {
+      const k = .45, w = Math.round(o.w * k), h = Math.round(o.h * k), far = h * 9;
+      const t2 = gl.createTexture(), px = new Uint8Array(w * h * 4);
+      gl.bindTexture(gl.TEXTURE_2D, t2);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t2, 0);
+      gl.viewport(0, 0, w, h); gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(U.res, w, h); gl.uniform1f(U.unit, o.unit * k); gl.uniform1f(U.t, o.t); gl.uniform1f(U.hero, o.hero);
+      gl.uniform1f(U.scroll, 1.7 * (o.top + o.h / 2) / o.unit); // la tela continúa de una sección a otra
+      gl.uniform1f(U.edge, far); gl.uniform1f(U.edge2, far);
+      gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k); gl.uniform2f(U.mouse, -9999, -9999);
+      for (const n of "ABC") gl.uniform3fv(U[n], palettes[o.bg]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(t2); gl.enable(gl.BLEND);
+      cv.width = w; cv.height = h;
+      const c = cv.getContext("2d"), img = c.createImageData(w, h), row = w * 4;
+      for (let y = 0; y < h; y++) img.data.set(px.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+      c.putImageData(img, 0, 0);
+    },
     draw(o) {
       const k = th / H;
       gl.disable(gl.BLEND);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, tw, th); gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.uniform2f(U.res, tw, th);
-      gl.uniform1f(U.t, o.t); gl.uniform1f(U.hero, o.hero); gl.uniform1f(U.scroll, o.scroll / H * .35);
+      gl.uniform1f(U.t, o.t); gl.uniform1f(U.hero, o.hero); gl.uniform1f(U.scroll, o.scroll / H * .35); gl.uniform1f(U.unit, th);
       gl.uniform1f(U.edge, o.edge * k); gl.uniform1f(U.edge2, o.edge2 * k);
       gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k);
       gl.uniform2f(U.mouse, o.mx * k, o.my * k);

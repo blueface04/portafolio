@@ -1,7 +1,7 @@
 // Enjambre de partículas (WebGL). Pasa de una forma a otra según la sección.
 (() => {
   const canvas = document.getElementById("swarm");
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
+  const gl = canvas.getContext("webgl", { alpha: matchMedia("(pointer: coarse)").matches, antialias: false, depth: false, powerPreference: "high-performance" });
   const D = window.SWARM_DATA;
   if (!gl || !D) { document.documentElement.classList.add("no-swarm"); window.swarm = null; return; }
 
@@ -214,7 +214,7 @@
   const dust = { w: 1, h: 1, dot: 1, stretch: true, sway: 0, fixedDot: 1.6, p: new Float32Array(N * 5).map((_, i) => i % 5 === 2 ? 0 : i % 5 < 2 ? (R() - .5) * 1.3 : R()) };
   dust.buf = buffer(dust.p);
   const frozen = { p: new Float32Array(N * 5), buf: gl.createBuffer(), snapshot: true, y: 0 };
-  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0;
+  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0, moving = true, lastKey = "";
   const mouse = { x: -999, y: -999, nx: 0, ny: 0, on: 0 };
 
   const pose = (o, scroll, T) => {
@@ -268,7 +268,14 @@
 
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
-    resize(w, h, margin) { M = margin; resize(w, h); backdrop.resize(w, h); }, lite,
+    resize(w, h) { resize(w, h); lastKey = ""; if (!lite) backdrop.resize(w, h); }, lite,
+    // ¿Hay partículas viajando? Entonces el lienzo debe cubrir toda la pantalla
+    get busy() { return moving; },
+    paint(cv, o, heroEl) {
+      const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
+      o.face = { x: h.left + h.width / 2, y: h.top + scrollY - o.top + h.height / 2 - fs * .1, r: fs * .47 };
+      backdrop.paint(cv, o);
+    },
     mouse(x, y, on) {
       // Deja una marca cada pocos píxeles; cada marca se apaga sola
       const h = head * 3;
@@ -277,9 +284,10 @@
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
     shapes: Object.keys(builders),
-    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); backdrop.setScale(lite ? .2 : [.5, .34, .22][q]); },
-    // bg = datos del fondo; M = franja extra de lienzo arriba y abajo de la pantalla
-    draw(el, T, dt, scroll, still, heroEl, heroAmt, bg) {
+    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!lite) backdrop.setScale([.5, .34, .22][q]); },
+    // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
+    draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg) {
+      M = margin;
       ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4));
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
       for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));
@@ -295,16 +303,26 @@
       const pal = palettes[el.dataset.palette || "night"], c = still ? 1 : 1 - Math.exp(-dt * 6);
       for (let i = 0; i < 3; i++) { lo[i] += (pal[0][i] - lo[i]) * c; hi[i] += (pal[1][i] - hi[i]) * c; }
 
+      moving = prog < 1;
+      if (lite) {
+        // Figura quieta: se deja como está y la tarjeta gráfica descansa
+        const near = lo.every((v, i) => Math.abs(v - pal[0][i]) < .004 && Math.abs(hi[i] - pal[1][i]) < .004);
+        const key = [scroll, W, H, ...pb.R.map(Math.round)].join();
+        const quiet = !moving && near && !to.S.alive && !to.S.frame && heroAmt <= .01 && T - burstAt > 3.1;
+        if (quiet && key === lastKey) return;
+        lastKey = quiet ? key : "";
+      }
+
       const h = heroEl.getBoundingClientRect(), fs = Math.min(h.width / D.faceRatio, h.height);
       const face = { x: h.left + h.width / 2, y: h.top + M + h.height / 2 - fs * .1, r: fs * .47 };
-      bg.face = face; backdrop.draw(bg);
+      if (lite) { gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.COLOR_BUFFER_BIT); } else { bg.face = face; backdrop.draw(bg); }
       const p = main; gl.useProgram(p.p);
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
       attr(p, "bP", 3, 20, 0, to.S.buf); attr(p, "bQ", 2, 20, 12, to.S.buf); attr(p, "rnd", 4, 16, 0, rndBuf);
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
       gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || pb.k ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
       gl.drawArrays(gl.POINTS, 0, N);
@@ -319,5 +337,5 @@
     }
   };
   document.documentElement.classList.add("gl");
-  canvas.addEventListener("webglcontextlost", () => { document.documentElement.classList.remove("gl"); document.documentElement.classList.add("no-swarm"); window.swarm = null; });
+  canvas.addEventListener("webglcontextlost", () => { if (!lite) document.documentElement.classList.remove("gl"); document.documentElement.classList.add("no-swarm"); window.swarm = null; });
 })();

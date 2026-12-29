@@ -16,15 +16,36 @@ const touch = matchMedia("(pointer: coarse)").matches;
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
 const canvas = $("#swarm");
-let vw = 0, vh = 0, ch = 0, margin = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+
+/* ---------- Fondo en el celular: una imagen por sección, con borde de ola ---------- */
+const WAVE = 20;
+const live = touch && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
+const skies = [];
+const placeSkies = () => tops.forEach((t, i) => {
+  let s = skies[i];
+  if (!s) {
+    const box = document.createElement("div"), layers = [0, 1].map(() => document.createElement("canvas"));
+    box.className = "sky" + (t.el === hero ? " hero-sky" : "");
+    if (i) box.style.clipPath = `polygon(${Array.from({ length: 41 }, (_, n) => `${n * 2.5}% ${(WAVE + 12 * Math.sin(n * .225 + i * 2) + 6 * Math.sin(n * .425 + i)).toFixed(1)}px`).join()},100% 100%,0 100%)`;
+    box.append(...layers); canvas.before(box); live.observe(box);
+    s = skies[i] = { box, layers, w: 0, h: 0 };
+  }
+  const top = t.top - WAVE, h = t.h + WAVE * 2;
+  s.box.style.top = top + "px"; s.box.style.height = h + "px";
+  if (s.w === vw && Math.abs(s.h - h) < h * .12) return;
+  s.w = vw; s.h = h;
+  s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
+});
+
 const measure = () => {
   const y = scrollY, page = el => el.getBoundingClientRect().top + y;
   const w = document.documentElement.clientWidth, h = innerHeight;
   // En el celular la barra del navegador cambia el alto al deslizar: eso no debe rehacer los lienzos
   const barOnly = w === vw && touch && Math.abs(h - vh) < 160;
   if ((w !== vw || h !== vh) && !barOnly) {
-    vw = w; vh = h; ch = canvas.clientHeight || h; margin = touch ? Math.round(ch * 22 / 144) : 0;
-    window.swarm?.resize(vw, ch, margin);
+    vw = w; vh = h; ch = canvas.clientHeight || h;
+    window.swarm?.resize(vw, ch);
   }
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
@@ -34,6 +55,7 @@ const measure = () => {
     return { el: a, top: page(base), h: base.offsetHeight };
   });
   screens.forEach(s => { s.top = page(s.box); });
+  if (touch && window.swarm) placeSkies();
   // Paradas: cada una deja una pantalla completa a la vista
   const list = [];
   $$("[data-stop]").forEach(el => {
@@ -190,7 +212,7 @@ let skillsRun = 0;
 let quality = 0, slow = 0, warm = 0;
 const watch = ms => {
   if (++warm < 40 || quality > 1 || ms > 200) return;
-  slow = ms > 21 ? slow + 1 : Math.max(0, slow - .5);
+  slow = ms > (touch ? 40 : 21) ? slow + 1 : Math.max(0, slow - .5);
   if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); }
 };
 
@@ -214,13 +236,22 @@ const frame = now => {
   }
   const heroAmt = clamp(1.15 - y / (vh * .85));
   // Hasta tres secciones pueden verse a la vez dentro del lienzo
-  const top = y - margin;
+  let top = y;
+  if (touch) {
+    // El lienzo solo cambia de sitio cuando lo que hay que ver se sale de él
+    const all = window.swarm.busy || heroAmt > .01;
+    const a = all ? y : Math.max(y, best.top - 90), b = all ? y + vh : Math.min(y + vh, best.top + best.h + 90);
+    if (b > a && (a < anchor || b > anchor + ch)) {
+      anchor = Math.round(clamp(y + vh / 2 - ch / 2 + (y > lastY ? 1 : -1) * (ch - vh) * .3, 0, Math.max(0, maxScroll + vh - ch)));
+      canvas.style.transform = `translate3d(0,${anchor}px,0)`;
+    }
+    top = anchor;
+  }
   let i = 0;
   while (i < tops.length - 1 && tops[i + 1].top <= top) i++;
   const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch ? tops[k].top - top : ch * 3;
   softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-  if (touch) canvas.style.transform = `translate3d(0,${top}px,0)`;
-  window.swarm.draw(best.el, time, still ? 1 : dt, y, still, heroFace, heroAmt, {
+  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, touch ? null : {
     t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
     top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
   });
