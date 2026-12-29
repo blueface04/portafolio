@@ -21,18 +21,11 @@ const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide
 const canvas = $("#swarm");
 let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 
-/* ---------- Horizonte (celular): cada sección sale por una curva de luz ---------- */
-sections.forEach(s => {
-  if (s === hero) return;
-  const g = document.createElement("div");
-  g.className = "dawn"; g.setAttribute("aria-hidden", "true");
-  g.innerHTML = "<i></i><b></b>";
-  s.prepend(g);
-});
+/* ---------- Títulos en el celular: las partículas los escriben y luego quedan sólidos ---------- */
 const nameTitles = () => titles2.forEach(h => { h.dataset.shape = "word:" + h.textContent; if (h.closest(".contact")) h.dataset.palette = "amber"; });
 
 /* ---------- Fondo en Safari: una imagen por sección, con borde de ola ---------- */
-const WAVE = 20;
+const WAVE = 20, FADE = .5;
 const live = calm && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
 const skies = [];
 let skyTimer = 0;
@@ -45,15 +38,15 @@ const placeSkies = now => tops.forEach((t, i) => {
     box.append(...layers); canvas.before(box); live.observe(box);
     s = skies[i] = { box, layers, wave, w: 0, h: 0 };
   }
-  // Misma curva que dibuja el fondo animado: un círculo de radio 1.2 veces el ancho
-  const lift = small.matches ? vw * .1091 : WAVE, top = t.top - lift, h = t.h + lift + WAVE;
-  if (i) s.box.style.clipPath = small.matches ? `circle(${vw * 1.2}px at 50% ${vw * 1.2}px)` : s.wave;
+  // En el celular no hay borde: el color de una sección se funde con el de la anterior
+  const lift = small.matches ? (i ? vh * FADE : 0) : WAVE, top = t.top - lift, h = t.h + lift + WAVE;
+  if (i) s.box.style.clipPath = small.matches ? "none" : s.wave;
   s.box.style.top = top + "px"; s.box.style.height = h + "px";
   if (s.w === vw && Math.abs(s.h - h) < h * (touch ? .12 : .02)) return;
   // Al cambiar el tamaño de la ventana se pinta una sola vez, cuando termina
   if (s.w && !touch && !now) { clearTimeout(skyTimer); skyTimer = setTimeout(() => placeSkies(true), 160); return; }
   s.w = vw; s.h = h;
-  s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
+  s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2, fade: small.matches && i ? lift : 0 }, heroFace));
 });
 
 const measure = () => {
@@ -252,13 +245,13 @@ const frame = now => {
   watch(ms);
 
   // Figura más cercana al centro de la pantalla
-  let best = marks[0], score = Infinity;
+  let best = marks.find(m => m.el.tagName !== "H2"), score = Infinity, drive = -1;
   for (const m of marks) {
     const s = Math.max(m.top - mid, mid - m.top - m.h, 0) * 10 + Math.abs(m.top + m.h / 2 - mid) * .01;
     // El nombre de una sección manda desde que asoma hasta que se vuelve texto sólido
     const at = (m.top + m.h / 2 - y) / vh;
-    if (m.el.tagName === "H2" && at > .37 && at < .97) { best = m; break; }
-    if (s < score) { score = s; best = m; }
+    if (m.el.tagName === "H2" && at > .37 && at < 1.12) { best = m; drive = clamp((1.12 - at) / .55); break; } // el dedo marca cuánto se ha formado
+    if (s < score && m.el.tagName !== "H2") { score = s; best = m; }
   }
   const heroAmt = clamp(1.15 - y / (vh * .85));
   // Hasta tres secciones pueden verse a la vez dentro del lienzo
@@ -275,9 +268,9 @@ const frame = now => {
   }
   let i = 0;
   while (i < tops.length - 1 && tops[i + 1].top <= top) i++;
-  const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch ? tops[k].top - top : ch * 3;
+  const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch * 1.6 ? tops[k].top - top : ch * 3;
   softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, calm ? null : {
+  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, drive, calm ? null : {
     t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
     top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
   });

@@ -134,7 +134,7 @@
 
   const main = program(`precision highp float;
     attribute vec3 aP,bP; attribute vec2 aQ,bQ; attribute vec4 rnd;
-    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive; uniform float T,prog,burst,dpr,shine,mamt;
+    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive; uniform float T,prog,burst,dpr,shine,mamt,wild;
     varying float vt,va,vh;
     // Devuelve x, y, tamaño y tono en píxeles de pantalla
     vec4 place(vec3 p, vec2 q, vec4 R, vec4 M, float k){
@@ -157,7 +157,8 @@
       vec4 S = mix(A, B, e);
       float mid = e * (1. - e) * 4.;
       vec2 dir = vec2(cos(rnd.w * 6.283), sin(rnd.w * 6.283));
-      S.xy += mid * (dir * (30. + 130. * rnd.y) + vec2(sin(S.y * .012 + rnd.z * 3.), cos(S.x * .012)) * 40.);
+      S.xy += mid * wild * (dir * (30. + 130. * rnd.y) + vec2(sin(S.y * .012 + rnd.z * 3.), cos(S.x * .012)) * 40.);
+      S.xy += (wild - 1.) * mid * vec2(sin(T * .5 + rnd.y * 6.283 + S.y * .006), cos(T * .4 + rnd.z * 6.283 + S.x * .008)) * 26.;
       S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * (.35 + .5 * rnd.z) * mix(alive.x, alive.y, e);
       vec2 d = S.xy - mouse; float l = length(d) + .001;
       S.xy += d / l * smoothstep(95., 0., l) * 42. * mamt;
@@ -165,7 +166,7 @@
       float band = fract(T * .14) * 2.4 - .7; // destello que recorre la figura
       float g = exp(-pow(((S.x - bR.x) / bR.z + (S.y - bR.y) / bR.w * .35 - band + .5) * 9., 2.)) * shine * e;
       gl_Position = vec4(S.x / view.x * 2. - 1., 1. - S.y / view.y * 2., 0., 1.);
-      gl_PointSize = max(S.z * (1. + .55 * g) * dpr, 1.);
+      gl_PointSize = max(S.z * (1. + .55 * g + (wild - 1.) * mid * (.25 + .55 * rnd.z)) * dpr, 1.);
       float portrait = mix(alive.x, alive.y, e); // en el retrato, la sombra es más tenue y la luz casi blanca
       vt = clamp(S.w + g * mix(.45, .15, portrait), 0., 1.); vt = mix(vt, smoothstep(.12, .72, vt), portrait);
       va = mix(1., .72 + .28 * smoothstep(0., .5, S.w), portrait); vh = portrait * smoothstep(.72, 1., S.w) * .6;
@@ -262,13 +263,13 @@
     const X = x * r[2], Z = z * r[2], zr = Z * M[0] - X * M[1], f = 3 * r[2] / (3 * r[2] - zr);
     out[0] = r[0] + (X * M[0] + Z * M[1]) * f; out[1] = r[1] + (y * r[3] + zr * M[2]) * f; out[2] = s * M[3] * f; out[3] = t;
   };
-  const freeze = (pa, pb, prog, scroll, T) => {
+  const freeze = (pa, pb, prog, scroll, T, wild) => {
     const A = [0, 0, 0, 0], B = [0, 0, 0, 0], P = frozen.p === from.S.p ? new Float32Array(frozen.p) : from.S.p, Q = to.S.p, F = frozen.p;
     for (let i = 0; i < N; i++) {
       const j = i * 5, q = i * 4;
       place(P, j, pa, T, A); place(Q, j, pb, T, B);
       let e = Math.min(1, Math.max(0, prog * 1.55 - rnd[q] * .55)); e = e * e * e * (e * (e * 6 - 15) + 10);
-      const m = e * (1 - e) * 4, w = rnd[q + 3] * 6.283, x = A[0] + (B[0] - A[0]) * e, y = A[1] + (B[1] - A[1]) * e, l = 30 + 130 * rnd[q + 1];
+      const m = e * (1 - e) * 4 * wild, w = rnd[q + 3] * 6.283, x = A[0] + (B[0] - A[0]) * e, y = A[1] + (B[1] - A[1]) * e, l = 30 + 130 * rnd[q + 1];
       F[j] = x + m * (Math.cos(w) * l + Math.sin(y * .012 + rnd[q + 2] * 3) * 40);
       F[j + 1] = y + m * (Math.sin(w) * l + Math.cos(x * .012) * 40);
       F[j + 2] = 0; F[j + 3] = A[2] + (B[2] - A[2]) * e; F[j + 4] = A[3] + (B[3] - A[3]) * e;
@@ -289,6 +290,7 @@
     const fs = Math.min(h.width / D.faceRatio, h.height), s = small.matches;
     return { x: h.left + h.width / 2, y: top + h.height / 2 - fs * (s ? .045 : .1), r: fs * (s ? .43 : .47) };
   };
+  const WILD = 2.6; let led = 0; // cuánto se riega el polvo entre secciones
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
     resize(w, h) { resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
@@ -309,18 +311,20 @@
     shapes: Object.keys(builders),
     setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
-    draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg) {
+    draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, drive, bg) {
       M = margin;
       ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4));
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
       for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));
       const S = shape(el.dataset.shape);
       if (!to) { to = { S, el }; start = T; }
-      let prog = still ? 1 : Math.min(1, (T - start) / length);
+      // drive: al escribir un título manda el desplazamiento; sigue al dedo con un poco de inercia
+      if (drive >= 0 && !still && to.S === S && to.el === el) { led += (drive - led) * (1 - Math.exp(-dt * 7)); if (Math.abs(drive - led) < .002) led = drive; }
+      let prog = still ? 1 : to.word ? led : Math.min(1, (T - start) / length);
       let pa = pose(from, scroll, T), pb = pose(to, scroll, T);
       if (to.S !== S || to.el !== el) {
-        from = prog >= 1 ? to : freeze(pa, pb, prog, scroll, T);
-        to = { S, el }; start = T; length = 1.25; prog = still ? 1 : 0;
+        from = prog >= 1 ? to : freeze(pa, pb, prog, scroll, T, to.word ? WILD : 1);
+        to = { S, el, word: drive >= 0 }; led = 0; start = T; length = 1.25; prog = still ? 1 : 0;
         pa = pose(from, scroll, T); pb = pose(to, scroll, T);
       }
       const pal = palettes[el.dataset.palette || "night"], c = still ? 1 : 1 - Math.exp(-dt * 6);
@@ -344,7 +348,7 @@
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
       gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y + M);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || calm || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("wild"), to.word ? WILD : 1); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || calm || pb.k ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
       gl.drawArrays(gl.POINTS, 0, N);

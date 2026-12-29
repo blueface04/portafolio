@@ -83,7 +83,7 @@ html:not(.gl) .gfx { display: none; }
 html { -webkit-tap-highlight-color: transparent; }
 .menu-actions { display: none; }
 .lang, .burger { min-width: 44px; min-height: 44px; font-weight: 600; }
-.burger, .here, .steps, .dawn { display: none; }
+.burger, .here, .steps { display: none; }
 
 /* Tipografía */
 h1, h2, .services h3, .path h3 { font-family: var(--display); color: #fff; }
@@ -292,19 +292,12 @@ footer a { padding: 6px 0; }
   .js .stretch { transform: none; }
   .projects, .about, .skills, .services, .path, .contact { position: relative; }
 
-  /* Horizonte de luz: el borde de cada sección se enciende como el aro de la portada */
-  .dawn { display: block; position: absolute; z-index: -1; left: 0; right: 0; top: calc(-10.91vw - 130px); height: calc(10.91vw + 300px); overflow: hidden; pointer-events: none;
-    -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); view-timeline: --dawn block; }
-  .dawn i { position: absolute; left: -70vw; top: 130px; width: 240vw; height: 240vw; border-radius: 50%; border: 2px solid #ffe2b0;
-    box-shadow: 0 0 10px 1px #ffb45a, 0 0 34px 4px rgb(255 122 90 / .75), 0 0 90px 14px rgb(140 70 255 / .7), inset 0 0 26px 2px rgb(255 150 90 / .55), inset 0 0 90px 10px rgb(120 70 255 / .45); }
-  .dawn b { position: absolute; left: 50%; top: 130px; width: 130vw; height: 190px; margin: -95px 0 0 -65vw; background: radial-gradient(closest-side, #fff6e2, rgb(255 190 110 / .75) 12%, rgb(255 110 120 / .3) 38%, transparent); }
-  .contact .dawn i { border-color: #fff; box-shadow: 0 0 12px 2px #fff1cf, 0 0 40px 8px rgb(255 176 46 / .9), 0 0 100px 20px rgb(255 120 60 / .6), inset 0 0 40px 6px rgb(255 255 255 / .6); }
   .project, .about, .services, .path { min-height: 0; padding-block: 72px; }
   .project.first, .about, .services, .path, .contact { padding-top: 84px; }
-  .project:last-child, .about, .services, .path { padding-bottom: 170px; }
-  .skills { padding-bottom: 90px; }
-  .hero { padding-bottom: calc(10.91vw + 34px); }
-  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px - 10.91vw)); }
+  .project:last-child, .about, .services, .path { padding-bottom: 34svh; }
+  .skills { padding-bottom: 22svh; }
+  .hero { padding-bottom: 32px; }
+  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px)); }
   h1 { font-size: min(13.2vw, 6rem); }
   .hero-copy p { font-size: 1.15rem; margin: 18px 0 22px; }
 
@@ -344,15 +337,14 @@ footer a { padding: 6px 0; }
   .map { width: 100%; }
 }
 
-/* El sol asoma en el centro y su luz corre por el borde; el nombre pasa de partículas a texto sólido */
+/* El nombre pasa de partículas a texto sólido */
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .dawn b { animation: sun linear both; animation-timeline: --dawn; animation-range: cover 12% cover 62%; }
-    .dawn i { animation: rim linear both; animation-timeline: --dawn; animation-range: cover 8% cover 40%; }
-    .gl:not(.no-swarm) main h2 { animation: solid linear both; animation-timeline: view(); animation-range: cover 47% cover 62%; }
+    .gl:not(.no-swarm) main h2 { animation: solid linear both; animation-timeline: view(); animation-range: cover 50% cover 62%; }
     .js .stretch { opacity: 1; transition: none; }
-    @keyframes sun { from { transform: scale(.08, .3); opacity: 0; } 45% { transform: scale(.55, 1); opacity: 1; } to { transform: scale(1.25, .5); opacity: .28; } }
-    @keyframes rim { from { opacity: .15; } to { opacity: 1; } }
+    /* Lo que sale se desvanece mientras nace el polvo */
+    .gl:not(.no-swarm) :is(.hero-copy, .project:last-child .screens, .about dl div, .stage-demo, .services li, .path li) { animation: gone linear both; animation-timeline: view(); animation-range: cover 72% cover 94%; }
+    @keyframes gone { from { opacity: 1; } to { opacity: 0; } }
     @keyframes solid { from { opacity: 0; } to { opacity: 1; } }
   }
 }
