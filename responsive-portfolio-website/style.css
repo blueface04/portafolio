@@ -56,7 +56,8 @@ main { position: relative; z-index: 2; }
 .calm .gfx { position: absolute; bottom: 0; height: auto; }
 .calm #swarm { height: 200vh; height: 200lvh; z-index: 1; will-change: transform; }
 .calm.no-swarm #swarm { display: none; }
-.sky[hidden] { display: none; }
+.sky[hidden], .flowing .sky, html:not(.flowing) .flow { display: none; }
+.flow { position: fixed; top: 0; left: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
 .calm .sky { position: absolute; left: 0; width: 100%; overflow: hidden; }
 .calm .sky canvas { position: absolute; max-width: none; top: -7%; left: -7%; width: 114%; height: 114%; animation: drift 17s ease-in-out infinite alternate; animation-play-state: paused; }
 .calm .sky canvas + canvas { opacity: 0; animation: drift 17s ease-in-out infinite alternate, breathe 8s ease-in-out infinite alternate; animation-play-state: paused; }

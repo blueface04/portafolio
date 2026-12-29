@@ -49,6 +49,35 @@ const placeSky = (t, now) => {
   s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
 };
 
+/* ---------- Safari en el celular: fondo vivo en un lienzo pequeño y fijo ---------- */
+// Va separado de las partículas: al deslizar no se mueve ni se vuelve a colocar, así que no puede trabarse
+let flow = null, flowAt = 0, flowLost = 0;
+const haloOf = window.swarm?.halo; // sigue disponible aunque el teléfono retire las partículas
+const FLOW = [.5, .36, .24];
+const startFlow = () => {
+  if (flow || !calm || !window.swarm || flowLost > 2) return;
+  const cv = document.createElement("canvas"), gl = cv.getContext("webgl", { alpha: false, antialias: false, depth: false });
+  if (!gl) return;
+  cv.className = "flow"; cv.setAttribute("aria-hidden", "true");
+  try { flow = { cv, back: window.createBackdrop(gl), k: 1 }; } catch { return; }
+  flow.back.setScale(1);
+  $(".gfx").before(cv);
+  // Si el teléfono retira el lienzo se crea otro; si insiste, vuelve el fondo de imágenes
+  cv.addEventListener("webglcontextlost", () => { cv.remove(); flow = null; flowLost++; root.classList.remove("flowing"); remeasure(); });
+};
+const sizeFlow = () => {
+  if (!flow) return;
+  const k = FLOW[quality], w = Math.round(vw * k), h = Math.round(flow.cv.clientHeight * k);
+  if (!h || flow.cv.width === w && flow.cv.height === h) return;
+  flow.k = k; flow.cv.width = w; flow.cv.height = h; flow.back.resize(w, h); flowAt = 0;
+};
+const drawFlow = now => {
+  if (now - flowAt < 24) return; // es una tela lenta: con la mitad de los cuadros basta
+  flowAt = now;
+  const k = flow.k, f = haloOf(heroFace), bg = tops[0].el.dataset.bg, far = flow.cv.height * 9;
+  flow.back.draw({ t: time + 8, hero: +(app === HOME), scroll: scrollY * k, edge: far, edge2: far, mx: -9999, my: -9999, top: bg, bottom: bg, last: bg, face: { x: f.x * k, y: f.y * k, r: f.r * k } });
+};
+
 const measure = () => {
   const y = scrollY, page = el => el.getBoundingClientRect().top + y;
   const w = document.documentElement.clientWidth, h = innerHeight;
@@ -66,7 +95,12 @@ const measure = () => {
     return { el: a, top: page(base), h: base.offsetHeight };
   });
   screens.forEach(s => { s.top = page(s.box); });
-  if (calm && window.swarm) placeSkies();
+  if (calm && (window.swarm || flow)) {
+    if (os()) startFlow();
+    const on = os() && !!flow;
+    root.classList.toggle("flowing", on);
+    if (on) sizeFlow(); else if (window.swarm) placeSkies();
+  }
   // Paradas: cada una deja una pantalla completa a la vista
   const list = [];
   $$("[data-stop]").forEach(el => {
@@ -164,6 +198,7 @@ const show = id => {
   app = root.dataset.app = id;
   if (id !== HOME) { root.style.setProperty("--c", tints[id]); drawIcon(hereIcon, id); here.textContent = nameOf(id); }
   scrollTo({ top: 0, behavior: "instant" });
+  flowAt = 0;
   remeasure();
 };
 const play = (el, frames, duration, easing = "cubic-bezier(.3,0,.1,1)") => el.animate(frames, { duration, easing, fill: "both" });
@@ -351,7 +386,7 @@ let quality = 0, slow = 0, warm = 0;
 const watch = ms => {
   if (++warm < 40 || quality > 1 || ms > 200) return;
   slow = ms > (calm ? 40 : 21) ? slow + 1 : Math.max(0, slow - .5);
-  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); }
+  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); sizeFlow(); }
 };
 
 let lastY = -1;
@@ -362,7 +397,7 @@ const frame = now => {
   if (!still) time += dt;
   lenis?.raf(now); settle(now);
   const y = scrollY, mid = y + vh / 2;
-  if (!window.swarm) { if (y !== lastY) { updatePage(y); lastY = y; } return; }
+  if (!window.swarm) { if (flow && os()) drawFlow(now); if (y !== lastY) { updatePage(y); lastY = y; } return; }
   watch(ms);
 
   // Figura más cercana al centro de la pantalla
@@ -391,7 +426,8 @@ const frame = now => {
   window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, calm ? null : {
     t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
     top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
-  });
+  }, os());
+  if (flow && os()) drawFlow(now);
   if (y !== lastY) { updatePage(y); lastY = y; }
 };
 

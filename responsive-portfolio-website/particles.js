@@ -47,7 +47,7 @@
       const side = k < 4 ? 1 : k < 8 ? -1 : R() * 2 - 1;
       const yy = k < 8 ? y : Math.round(y * 42) / 42, tt = k < 8 ? th : yy * Math.PI * 7;
       return [Math.cos(tt) * .42 * side + gauss() * .03, yy + gauss() * .004, Math.sin(tt) * .42 * side + gauss() * .03, k < 8 ? .5 + R() * .7 : .5, k < 4 ? 1 : k < 8 ? .12 : .4];
-    }, { stretch: true, fixedDot: 2.6 }),
+    }, { stretch: true, fixedDot: 2.6, spin: true }),
 
     map: () => {
       const poly = D.map, c = document.createElement("canvas").getContext("2d"), path = new Path2D();
@@ -118,7 +118,7 @@
 
   const main = program(`precision highp float;
     attribute vec3 aP,bP; attribute vec2 aQ,bQ; attribute vec4 rnd;
-    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive; uniform float T,prog,burst,dpr,shine,mamt;
+    uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive,drift; uniform float T,prog,burst,dpr,shine,mamt;
     varying float vt,va,vh;
     // Devuelve x, y, tamaño y tono en píxeles de pantalla
     vec4 place(vec3 p, vec2 q, vec4 R, vec4 M, float k){
@@ -143,6 +143,15 @@
       vec2 dir = vec2(cos(rnd.w * 6.283), sin(rnd.w * 6.283));
       S.xy += mid * (dir * (30. + 130. * rnd.y) + vec2(sin(S.y * .012 + rnd.z * 3.), cos(S.x * .012)) * 40.);
       S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * (.35 + .5 * rnd.z) * mix(alive.x, alive.y, e);
+      // Celular: cada partícula ronda su sitio, una onda recorre la figura y algunas saltan como chispas
+      float w = mix(drift.x, drift.y, e);
+      if (w > 0.) {
+        S.xy += w * vec2(sin(T * (.9 + rnd.y) + rnd.x * 6.283), cos(T * (.8 + rnd.x) + rnd.y * 6.283)) * (.8 + 2.4 * rnd.z * rnd.z);
+        S.xy += w * vec2(cos(S.y * .035 - T * 1.7), sin(S.x * .035 + T * 1.9)) * 2.2;
+        float life = fract(T * (.16 + .2 * rnd.z) + rnd.x), spark = step(1. - .16 * w, rnd.y);
+        S.xy += spark * (dir * 46. + vec2(sin(T * 1.5 + rnd.w * 20.) * 10., -34.)) * pow(life, 1.5);
+        S.z *= mix(1., 1.25 * (1. - life) * smoothstep(0., .08, life), spark);
+      }
       vec2 d = S.xy - mouse; float l = length(d) + .001;
       S.xy += d / l * smoothstep(95., 0., l) * 42. * mamt;
       S.xy += dir * burst * (60. + 330. * rnd.z);
@@ -215,7 +224,7 @@
   const dust = { w: 1, h: 1, dot: 1, stretch: true, sway: 0, fixedDot: 1.6, p: new Float32Array(N * 5).map((_, i) => i % 5 === 2 ? 0 : i % 5 < 2 ? (R() - .5) * 1.3 : R()) };
   dust.buf = buffer(dust.p);
   const frozen = { p: new Float32Array(N * 5), buf: gl.createBuffer(), snapshot: true, y: 0 };
-  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0, moving = true, lastKey = "";
+  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0, moving = true, lively = false, lastKey = "";
   const mouse = { x: -999, y: -999, nx: 0, ny: 0, on: 0 };
 
   const pose = (o, scroll, T) => {
@@ -225,7 +234,9 @@
     // Si su sección se cerró ya no tiene medida: sale desde donde estaba, o desde el centro
     if (!r.width) return o.pose || { R: [W / 2, H / 2, 1, 1], M: [1, 0, 0, 1.6], k: 0 };
     const fit = Math.min(r.width / S.w, r.height / S.h);
-    const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3);
+    // En el celular las figuras giran un poco sobre sí mismas; la hélice, por completo
+    const turn = !lively ? 0 : S.spin ? T * .7 : S.alive ? Math.sin(T * .8) * .2 : S.stretch || S.w !== S.h ? 0 : Math.sin(T * .9) * .42;
+    const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3) + turn;
     return o.pose = {
       R: [r.left + r.width / 2, r.top + M + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
       M: [Math.cos(ang), Math.sin(ang), ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
@@ -275,6 +286,7 @@
     const fs = Math.min(h.width / D.faceRatio, h.height) || 300, s = small.matches;
     return { x: h.left + h.width / 2, y: top + h.height / 2 - fs * (s ? .045 : .1), r: fs * (s ? .43 : .47) };
   };
+  const drift = S => !lively || S.frame || S.snapshot || S === dust ? 0 : S.alive ? .4 : 1;
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
     resize(w, h) { resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
@@ -292,11 +304,12 @@
       mouse.x = x; mouse.y = y; mouse.on = on; if (on) { mouse.nx = x / W - .5; mouse.ny = y / H - .5; } },
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
+    halo(el) { const h = el.getBoundingClientRect(); return halo(h, h.top); },
     shapes: Object.keys(builders),
     setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
-    draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg) {
-      M = margin;
+    draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg, alive) {
+      M = margin; lively = alive && !still;
       ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4));
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
       for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));
@@ -317,7 +330,8 @@
         // Figura quieta: se deja como está y la tarjeta gráfica descansa
         const near = lo.every((v, i) => Math.abs(v - pal[0][i]) < .004 && Math.abs(hi[i] - pal[1][i]) < .004);
         const key = [scroll, W, H, ...pb.R.map(Math.round), ...(mamt > .01 ? [mouse.x, mouse.y + M, mamt.toFixed(2)] : [])].join();
-        const quiet = !moving && near && !to.S.alive && !to.S.frame && heroAmt <= .01 && T - burstAt > 3.1;
+        const calmFigure = !to.S.alive && !to.S.frame && !lively, box = to.el.getBoundingClientRect(), away = box.bottom < -120 || box.top > innerHeight + 120;
+        const quiet = !moving && near && (calmFigure || away) && heroAmt <= .01 && T - burstAt > 3.1;
         if (quiet && key === lastKey) return;
         lastKey = quiet ? key : "";
       }
@@ -328,9 +342,9 @@
       attr(p, "aP", 3, 20, 0, from.S.buf); attr(p, "aQ", 2, 20, 12, from.S.buf);
       attr(p, "bP", 3, 20, 0, to.S.buf); attr(p, "bQ", 2, 20, 12, to.S.buf); attr(p, "rnd", 4, 16, 0, rndBuf);
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
-      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y + M);
+      gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("alive"), from.S.alive ? 1 : 0, to.S.alive ? 1 : 0); gl.uniform2f(p.u("drift"), drift(from.S), drift(to.S)); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y + M);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || lite || calm || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || pb.k || !lively && (lite || calm) ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
       gl.drawArrays(gl.POINTS, 0, N);
