@@ -109,7 +109,7 @@ const glyphs = {
   proyectos: "M20 26h60v40H20zM50 66v14M34 80h32",
   "sobre-mi": "M65 36a15 15 0 1 1-30 0a15 15 0 1 1 30 0M23 82a27 27 0 0 1 54 0",
   habilidades: "M34 30L14 50l20 20M66 30l20 20l-20 20M57 24L43 76",
-  servicios: "M16 36h68v42H16zM37 36V22h26v14M16 55h68M50 55v9",
+  servicios: "M50 16l36 18l-36 18l-36-18zM14 50l36 18l36-18M14 66l36 18l36-18",
   formacion: "M50 24l38 18l-38 18l-38-18zM28 51v19l22 9l22-9V51M88 42v24",
   contacto: "M18 24h64v42H46L30 82V66H18z"
 };
