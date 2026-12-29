@@ -99,6 +99,22 @@
     icons: drawn((g, ink) => { ink(0); g.strokeRect(55, 55, 115, 115); g.beginPath(); g.arc(288, 288, 60, 0, 7); g.stroke(); ink(1); line(g, [288, 50], [350, 170], [226, 170], [288, 50]); line(g, [112, 228], [112, 348]); line(g, [52, 288], [172, 288]); }),
     search: drawn((g, ink) => { ink(0); g.lineWidth = 20; g.beginPath(); g.arc(170, 170, 115, 0, 7); g.stroke(); ink(1); g.lineWidth = 34; line(g, [262, 262], [350, 350]); g.lineWidth = 16; line(g, [115, 200], [155, 160], [185, 185], [228, 130]); })
   });
+  // Nombre de la sección escrito con partículas, con la misma letra y proporción que el título
+  const word = text => {
+    const g = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), font = "800 expanded 100px Anybody, 'Arial Black', sans-serif";
+    g.font = font;
+    const w = Math.ceil(g.measureText(text).width), h = 100;
+    g.canvas.width = w; g.canvas.height = h; g.font = font;
+    const m = g.measureText(text), up = m.fontBoundingBoxAscent || 80, down = m.fontBoundingBoxDescent || 20;
+    g.fillText(text, 0, (h + up - down) / 2);
+    const px = g.getImageData(0, 0, w, h).data, hit = [];
+    for (let i = 0; i < w * h; i++) if (px[i * 4 + 3] > 128) hit.push(i);
+    return make(1, 1, .006, i => {
+      const k = hit[R() * hit.length | 0], x = (k % w + R()) / w - .5, y = ((k / w | 0) + R()) / h - .5;
+      // Unas pocas quedan sueltas alrededor, como chispas
+      return i % 14 ? [x, y, 0, .5 + R() * .5, .55 + R() * .45] : [x + gauss() * .09, y + gauss() * 1.1, 0, .3 + R() * .5, R()];
+    }, { stretch: true, fixedDot: 2.3 });
+  };
   const cache = {};
 
   /* ---------- WebGL: la posición de cada partícula se calcula en la tarjeta gráfica ---------- */
@@ -191,7 +207,7 @@
     return k === 0 ? R() * Math.PI * 2 : k === 1 ? (R() < .3 ? 1.0 + gauss() * .015 : 1.06 + R() * R() * .42) : k === 2 ? gauss() * .018 : R();
   }));
   const shape = k => {
-    const s = cache[k] || (cache[k] = builders[k]());
+    const s = cache[k] || (cache[k] = k.startsWith("word:") ? word(k.slice(5)) : builders[k]());
     if (!s.buf) s.buf = buffer(s.p);
     return s;
   };

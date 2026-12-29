@@ -14,10 +14,22 @@ const touch = matchMedia("(pointer: coarse)").matches;
 const calm = document.documentElement.classList.contains("calm"); // Safari: fondo ligero
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
-const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
+const small = matchMedia("(max-width: 860px)");
+const titles2 = $$("main h2");
+const sections = $$("[data-bg]"), anchors = [...$$("[data-shape]"), ...titles2], skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
 const canvas = $("#swarm");
 let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+
+/* ---------- Horizonte (celular): cada sección sale por una curva de luz ---------- */
+sections.forEach(s => {
+  if (s === hero) return;
+  const g = document.createElement("div");
+  g.className = "dawn"; g.setAttribute("aria-hidden", "true");
+  g.innerHTML = "<i></i><b></b>";
+  s.prepend(g);
+});
+const nameTitles = () => titles2.forEach(h => { h.dataset.shape = "word:" + h.textContent; if (h.closest(".contact")) h.dataset.palette = "amber"; });
 
 /* ---------- Fondo en Safari: una imagen por sección, con borde de ola ---------- */
 const WAVE = 20;
@@ -33,44 +45,15 @@ const placeSkies = now => tops.forEach((t, i) => {
     box.append(...layers); canvas.before(box); live.observe(box);
     s = skies[i] = { box, layers, wave, w: 0, h: 0 };
   }
-  const top = t.top - WAVE, h = t.h + WAVE * 2;
-  if (i) s.box.style.clipPath = small.matches ? `inset(${WAVE}px 0 0)` : s.wave;
+  // Misma curva que dibuja el fondo animado: un círculo de radio 1.2 veces el ancho
+  const lift = small.matches ? vw * .1091 : WAVE, top = t.top - lift, h = t.h + lift + WAVE;
+  if (i) s.box.style.clipPath = small.matches ? `circle(${vw * 1.2}px at 50% ${vw * 1.2}px)` : s.wave;
   s.box.style.top = top + "px"; s.box.style.height = h + "px";
   if (s.w === vw && Math.abs(s.h - h) < h * (touch ? .12 : .02)) return;
   // Al cambiar el tamaño de la ventana se pinta una sola vez, cuando termina
   if (s.w && !touch && !now) { clearTimeout(skyTimer); skyTimer = setTimeout(() => placeSkies(true), 160); return; }
   s.w = vw; s.h = h;
   s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
-});
-
-/* ---------- Cremallera (celular): cada letra del título es una columna que encaja entre dos secciones ---------- */
-const small = matchMedia("(max-width: 860px)");
-const zips = sections.filter(s => s !== hero).map(s => {
-  const el = document.createElement("div");
-  el.className = "zip"; el.setAttribute("aria-hidden", "true");
-  s.prepend(el);
-  return { s, el, title: $("h2", s), text: "", w: 0 };
-});
-const placeZips = w => zips.forEach(z => {
-  const text = z.title.textContent;
-  if (!small.matches || (z.text === text && z.w === w)) return;
-  if (z.text !== text) {
-    z.el.replaceChildren(...[...text].map((c, i) => {
-      const b = document.createElement("b"), l = document.createElement("span");
-      l.textContent = c === " " ? "\u00a0" : c;
-      b.style.setProperty("--i", i);
-      b.style.setProperty("--n", i / text.length);
-      b.append(l);
-      return b;
-    }));
-  }
-  z.text = text; z.w = w;
-  // La palabra llena el ancho de la pantalla, sea corta o larga
-  z.el.style.setProperty("--fs", "100px");
-  const sum = [...z.el.children].reduce((n, b) => n + b.firstChild.getBoundingClientRect().width, 0);
-  const fs = Math.min(100 * w * .93 / sum, 210);
-  z.el.style.setProperty("--fs", fs.toFixed(1) + "px");
-  z.s.style.setProperty("--zip", Math.round(fs * .92 + 34) + "px");
 });
 
 const measure = () => {
@@ -82,11 +65,10 @@ const measure = () => {
     vw = w; vh = h; ch = canvas.clientHeight || h;
     window.swarm?.resize(vw, ch);
   }
-  placeZips(w);
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
   tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight }));
-  marks = anchors.map(a => {
+  marks = [...titles2, ...anchors.filter(a => a.tagName !== "H2")].filter(a => small.matches || a.tagName !== "H2").map(a => {
     const inStage = stage.contains(a) && sticky, base = inStage ? skills : a;
     return { el: a, top: page(base), h: base.offsetHeight };
   });
@@ -131,8 +113,7 @@ document.addEventListener("click", e => {
   if (!target) return;
   e.preventDefault();
   history.replaceState(null, "", a.hash);
-  const under = small.matches && target.dataset.bg && target !== hero ? bar.offsetHeight : 0; // la palabra queda justo bajo la barra
-  scrollToY(Math.min(target.getBoundingClientRect().top + scrollY - under, maxScroll), { duration: 1.3 });
+  scrollToY(Math.min(target.getBoundingClientRect().top + scrollY, maxScroll), { duration: 1.3 });
   if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); burger.focus(); } });
@@ -171,7 +152,7 @@ const seen = new IntersectionObserver(es => es.forEach(e => {
   e.target.classList.add("in"); seen.unobserve(e.target);
   if (e.target === photo && !reduced.matches) revealPhoto();
 }), { threshold: .35 });
-[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...zips.map(z => z.el), ...$$(".path li")].forEach(el => seen.observe(el));
+[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
 if (reduced.matches) photoCv.style.display = "none";
 else if (photoImg.complete) drawPhoto(7); else photoImg.addEventListener("load", () => drawPhoto(7), { once: true });
 
@@ -274,6 +255,9 @@ const frame = now => {
   let best = marks[0], score = Infinity;
   for (const m of marks) {
     const s = Math.max(m.top - mid, mid - m.top - m.h, 0) * 10 + Math.abs(m.top + m.h / 2 - mid) * .01;
+    // El nombre de una sección manda desde que asoma hasta que se vuelve texto sólido
+    const at = (m.top + m.h / 2 - y) / vh;
+    if (m.el.tagName === "H2" && at > .37 && at < .97) { best = m; break; }
     if (s < score) { score = s; best = m; }
   }
   const heroAmt = clamp(1.15 - y / (vh * .85));
@@ -314,6 +298,7 @@ const setLang = l => {
   langBtn.lang = l === "es" ? "en" : "es";
   langBtn.setAttribute("aria-label", l === "es" ? "Switch to English" : "Cambiar a español");
   hellos = 0; navNow = -2; lastY = -1;
+  nameTitles();
   setMenu(menu.classList.contains("open"));
   splitStatement();
 };

@@ -83,7 +83,7 @@ html:not(.gl) .gfx { display: none; }
 html { -webkit-tap-highlight-color: transparent; }
 .menu-actions { display: none; }
 .lang, .burger { min-width: 44px; min-height: 44px; font-weight: 600; }
-.burger, .here, .steps, .zip { display: none; }
+.burger, .here, .steps, .dawn { display: none; }
 
 /* Tipografía */
 h1, h2, .services h3, .path h3 { font-family: var(--display); color: #fff; }
@@ -288,33 +288,23 @@ footer a { padding: 6px 0; }
   .menu-actions .btn { justify-content: center; min-height: 54px; border-radius: 27px; padding: 0 20px; font-size: 1.1rem; }
 
   /* El título de cada sección es lo más grande y siempre va primero */
-  h2, .skills h2, .project.first h2, .contact h2 { font-size: min(10.4vw, 5rem); }
-  /* Cremallera: el título verdadero queda para lectores de pantalla y lo que se ve son sus letras en columnas */
-  .js main h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  h2, .skills h2, .project.first h2, .contact h2 { font-size: min(10.4vw, 5rem); font-stretch: 125%; width: max-content; margin: 0 auto 88px; justify-self: center; position: relative; }
+  .js .stretch { transform: none; }
   .projects, .about, .skills, .services, .path, .contact { position: relative; }
-  .js .zip { display: flex; position: absolute; z-index: 3; top: 0; left: 0; right: 0; height: var(--zip, 120px); view-timeline: --zip block; pointer-events: none; }
-  .zip b {
-    --go: 130%; --tone: var(--amber);
-    flex: 1 0 auto; height: calc(100% + var(--drop, 0px)); display: flex; justify-content: center; padding-top: 17px; margin-right: -.5px;
-    background: var(--tone); color: var(--ink); font: 900 var(--fs, 60px)/.92 var(--display); font-stretch: 60%;
-  }
-  .zip b:nth-child(2n) { --go: -56%; --tone: #ffbf52; }
-  .projects .zip b:nth-child(2n) { --go: 40%; } /* aquí no pueden bajar: taparían los botones de la portada */
-  .zip b:nth-child(3n) { --tone: #ffa414; }
-  .zip b:nth-child(4n + 1) { --drop: 26px; }
-  .zip b:nth-child(4n + 2) { --drop: 8px; }
-  .zip b:nth-child(4n + 3) { --drop: 44px; }
-  .zip b:nth-child(5n) { --drop: 60px; }
-  .contact .zip b { --tone: var(--ink); color: var(--amber); }
-  .contact .zip b:nth-child(2n) { --tone: #0e1550; }
-  .contact .zip b:nth-child(3n) { --tone: #050824; }
+
+  /* Horizonte de luz: el borde de cada sección se enciende como el aro de la portada */
+  .dawn { display: block; position: absolute; z-index: -1; left: 0; right: 0; top: calc(-10.91vw - 130px); height: calc(10.91vw + 300px); overflow: hidden; pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); view-timeline: --dawn block; }
+  .dawn i { position: absolute; left: -70vw; top: 130px; width: 240vw; height: 240vw; border-radius: 50%; border: 2px solid #ffe2b0;
+    box-shadow: 0 0 10px 1px #ffb45a, 0 0 34px 4px rgb(255 122 90 / .75), 0 0 90px 14px rgb(140 70 255 / .7), inset 0 0 26px 2px rgb(255 150 90 / .55), inset 0 0 90px 10px rgb(120 70 255 / .45); }
+  .dawn b { position: absolute; left: 50%; top: 130px; width: 130vw; height: 190px; margin: -95px 0 0 -65vw; background: radial-gradient(closest-side, #fff6e2, rgb(255 190 110 / .75) 12%, rgb(255 110 120 / .3) 38%, transparent); }
+  .contact .dawn i { border-color: #fff; box-shadow: 0 0 12px 2px #fff1cf, 0 0 40px 8px rgb(255 176 46 / .9), 0 0 100px 20px rgb(255 120 60 / .6), inset 0 0 40px 6px rgb(255 255 255 / .6); }
   .project, .about, .services, .path { min-height: 0; padding-block: 72px; }
-  .projects, .skills { padding-top: var(--zip, 120px); }
-  .project.first { padding-top: 96px; }
-  .about, .services, .path, .contact { padding-top: calc(var(--zip, 120px) + 96px); }
-  .project:last-child, .about, .services, .path { padding-bottom: 120px; }
-  .hero { padding-bottom: 32px; }
-  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px)); }
+  .project.first, .about, .services, .path, .contact { padding-top: 84px; }
+  .project:last-child, .about, .services, .path { padding-bottom: 170px; }
+  .skills { padding-bottom: 90px; }
+  .hero { padding-bottom: calc(10.91vw + 34px); }
+  .hero-face { left: 0; right: 0; width: 100%; top: calc(var(--bar) + 44px); bottom: auto; height: min(47svh, calc(100svh - 366px - 10.91vw)); }
   h1 { font-size: min(13.2vw, 6rem); }
   .hero-copy p { font-size: 1.15rem; margin: 18px 0 22px; }
 
@@ -328,14 +318,14 @@ footer a { padding: 6px 0; }
   /* Espacio de sobra alrededor de la foto para que el marco de partículas se vea entero */
   .about { grid-template-columns: 1fr; gap: 0; }
   .about-copy { display: contents; }
-  .about h2 { order: -1; position: relative; z-index: 2; }
-  .about .photo { margin: 40px 0 96px; }
+  .about h2 { order: -1; z-index: 2; }
+  .about .photo { margin: 36px 0 96px; }
   .about .statement { margin-top: 0; }
   .photo { width: 66%; max-width: 320px; }
   .statement { font-size: 1.35rem; }
   dl div { grid-template-columns: 1fr; gap: 0; }
 
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; padding-top: calc(var(--bar) + min(2.6rem, 4.5svh)); }
+  .stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; height: auto; min-height: 100svh; padding-top: 84px; }
   .tabs { margin: 20px 0 14px; }
   .tabs button { padding: 0 16px; }
   .step-text p { font-size: 1.1rem; }
@@ -354,15 +344,16 @@ footer a { padding: 6px 0; }
   .map { width: 100%; }
 }
 
-/* Las columnas pares llegan de arriba y las impares de abajo, siguiendo el dedo. Lo mueve el navegador */
+/* El sol asoma en el centro y su luz corre por el borde; el nombre pasa de partículas a texto sólido */
 @media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .zip b { animation: zip linear both; animation-timeline: --zip; animation-range: cover calc(2% + var(--n) * 14%) cover calc(34% + var(--n) * 16%); }
-    @keyframes zip { from { transform: translate3d(0, var(--go), 0); } 70% { transform: translate3d(0, calc(var(--go) * .16), 0); } to { transform: none; } }
-  }
-  @supports not (animation-timeline: view()) {
-    .zip b { transition: transform .9s var(--out) calc(var(--i) * 45ms); }
-    .zip:not(.in) b { transform: translate3d(0, var(--go), 0); }
+    .dawn b { animation: sun linear both; animation-timeline: --dawn; animation-range: cover 12% cover 62%; }
+    .dawn i { animation: rim linear both; animation-timeline: --dawn; animation-range: cover 8% cover 40%; }
+    .gl:not(.no-swarm) main h2 { animation: solid linear both; animation-timeline: view(); animation-range: cover 47% cover 62%; }
+    .js .stretch { opacity: 1; transition: none; }
+    @keyframes sun { from { transform: scale(.08, .3); opacity: 0; } 45% { transform: scale(.55, 1); opacity: 1; } to { transform: scale(1.25, .5); opacity: .28; } }
+    @keyframes rim { from { opacity: .15; } to { opacity: 1; } }
+    @keyframes solid { from { opacity: 0; } to { opacity: 1; } }
   }
 }
 

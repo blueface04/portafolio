@@ -4,7 +4,7 @@
 window.createBackdrop = gl => {
 
   const FS = `precision highp float;
-  uniform vec2 res; uniform float waves, t, edge, edge2, hero, scroll, unit; uniform vec3 face; uniform vec2 mouse;
+  uniform vec2 res; uniform float arc, t, edge, edge2, hero, scroll, unit; uniform vec3 face; uniform vec2 mouse;
   uniform vec3 A[4], B[4], C[4];
   vec3 paint(vec3 c0, vec3 c1, vec3 c2, vec3 hot, float v, float fold){
     vec3 c = mix(c0, c1, smoothstep(.2, 1., v));
@@ -45,10 +45,12 @@ window.createBackdrop = gl => {
     }
 
     // El cambio de sección avanza como una ola
-    float ripple = waves * (sin(px.x / res.x * 9. + t * .9) + sin(px.x / res.x * 17. - t * 1.3) * .5) * .016 * res.y, e1 = edge / res.y;
+    // En el celular el corte es un horizonte: el arco de un círculo de radio 1.2 veces el ancho
+    float dx = px.x / res.x - .5, bow = arc * res.x * (1.0909 - sqrt(1.44 - dx * dx));
+    float ripple = (1. - arc) * (sin(px.x / res.x * 9. + t * .9) + sin(px.x / res.x * 17. - t * 1.3) * .5) * .016 * res.y, e1 = edge / res.y;
     float wave = ripple * smoothstep(0., .15, e1) * (1. - smoothstep(.85, 1., e1));
-    vec3 c = mix(a, b, smoothstep(-2., 2., px.y - edge - wave));
-    c = mix(c, d, smoothstep(-2., 2., px.y - edge2 - ripple));
+    vec3 c = mix(a, b, smoothstep(-2., 2., px.y - edge - wave - bow));
+    c = mix(c, d, smoothstep(-2., 2., px.y - edge2 - ripple - bow));
     gl_FragColor = vec4(c, 1.);
   }`;
   const sh = (type, src) => {
@@ -70,7 +72,7 @@ window.createBackdrop = gl => {
   const quad = gl.createBuffer(), tex = gl.createTexture(), fbo = gl.createFramebuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const U = {}; ["res", "waves", "t", "edge", "edge2", "hero", "scroll", "unit", "face", "mouse", "A", "B", "C"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  const U = {}; ["res", "arc", "t", "edge", "edge2", "hero", "scroll", "unit", "face", "mouse", "A", "B", "C"].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
 
   // base, pliegue, brillo del pliegue, destello
   const rgb = (...hex) => new Float32Array(hex.flatMap(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)));
@@ -127,7 +129,7 @@ window.createBackdrop = gl => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, tw, th); gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.uniform2f(U.res, tw, th);
-      gl.uniform1f(U.waves, small.matches ? 0 : 1); // en el celular el corte es recto: ahí encaja la cremallera
+      gl.uniform1f(U.arc, small.matches ? 1 : 0);
       gl.uniform1f(U.t, o.t); gl.uniform1f(U.hero, o.hero); gl.uniform1f(U.scroll, o.scroll / H * .35); gl.uniform1f(U.unit, th);
       gl.uniform1f(U.edge, o.edge * k); gl.uniform1f(U.edge2, o.edge2 * k);
       gl.uniform3f(U.face, o.face.x * k, o.face.y * k, o.face.r * k);
