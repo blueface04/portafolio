@@ -41,13 +41,13 @@
     // (x = lugar en el borde, y = edad, z = velocidad; el movimiento lo hace la tarjeta gráfica)
     frame: () => make(1, 1, .006, () => [R(), R(), R(), .5 + R() * .9, 0], { stretch: true, frame: true, sway: 0, fixedDot: 2.7 }),
 
-    // Doble hélice
-    helix: () => make(1, 1, .02, i => {
-      const y = R() - .5, th = y * Math.PI * 7, k = i % 10;
-      const side = k < 4 ? 1 : k < 8 ? -1 : R() * 2 - 1;
-      const yy = k < 8 ? y : Math.round(y * 42) / 42, tt = k < 8 ? th : yy * Math.PI * 7;
-      return [Math.cos(tt) * .42 * side + gauss() * .03, yy + gauss() * .004, Math.sin(tt) * .42 * side + gauss() * .03, k < 8 ? .5 + R() * .7 : .5, k < 4 ? 1 : k < 8 ? .12 : .4];
-    }, { stretch: true, fixedDot: 2.6, spin: true }),
+    // Proyector de los certificados: anillos en la base y un haz que sube y se abre
+    beam: () => make(1, 1, .02, i => {
+      const a = R() * Math.PI * 2, base = i % 10 < 5, up = Math.pow(R(), 1.5);
+      const r = base ? [.17, .3, .3, .44][i / 10 % 4 | 0] + gauss() * .008 : (.2 + .28 * up) + gauss() * .02;
+      const y = base ? .4 + gauss() * .004 : .4 - .82 * up;
+      return [Math.cos(a) * r, y, Math.sin(a) * r, base ? .55 + R() * .6 : (.8 - .5 * up) * (.5 + R() * .6), base ? .75 + R() * .25 : Math.max(0, .85 - up)];
+    }, { stretch: true, fixedDot: 2.4, tilt: .2 }),
 
     map: () => {
       const poly = D.map, c = document.createElement("canvas").getContext("2d"), path = new Path2D();
@@ -224,7 +224,7 @@
   const dust = { w: 1, h: 1, dot: 1, stretch: true, sway: 0, fixedDot: 1.6, p: new Float32Array(N * 5).map((_, i) => i % 5 === 2 ? 0 : i % 5 < 2 ? (R() - .5) * 1.3 : R()) };
   dust.buf = buffer(dust.p);
   const frozen = { p: new Float32Array(N * 5), buf: gl.createBuffer(), snapshot: true, y: 0 };
-  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0, moving = true, lively = false, lastKey = "";
+  let from = { S: dust, el: null }, to = null, start = 0, length = 2.1, ax = 0, ay = 0, burstAt = -9, mamt = 0, M = 0, moving = true, lively = false, resting = false, lastKey = "";
   const mouse = { x: -999, y: -999, nx: 0, ny: 0, on: 0 };
 
   const pose = (o, scroll, T) => {
@@ -234,12 +234,12 @@
     // Si su sección se cerró ya no tiene medida: sale desde donde estaba, o desde el centro
     if (!r.width) return o.pose || { R: [W / 2, H / 2, 1, 1], M: [1, 0, 0, 1.6], k: 0 };
     const fit = Math.min(r.width / S.w, r.height / S.h);
-    // En el celular las figuras giran un poco sobre sí mismas; la hélice, por completo
-    const turn = !lively ? 0 : S.spin ? T * .7 : S.alive ? Math.sin(T * .8) * .2 : S.stretch || S.w !== S.h ? 0 : Math.sin(T * .9) * .42;
+    // En el celular las figuras giran un poco sobre sí mismas; el proyector, por completo y en todos los equipos
+    const turn = S.tilt ? (resting ? 0 : T * .35) : !lively ? 0 : S.alive ? Math.sin(T * .8) * .2 : S.stretch || S.w !== S.h ? 0 : Math.sin(T * .9) * .42;
     const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3) + turn;
     return o.pose = {
       R: [r.left + r.width / 2, r.top + M + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
-      M: [Math.cos(ang), Math.sin(ang), ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
+      M: [Math.cos(ang), Math.sin(ang), S.tilt || ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
       k: S.frame ? 1 : 0
     };
   };
@@ -309,7 +309,7 @@
     setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
     draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg, alive) {
-      M = margin; lively = alive && !still;
+      M = margin; lively = alive && !still; resting = still;
       ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4));
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
       for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));

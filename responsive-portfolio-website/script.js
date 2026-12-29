@@ -195,6 +195,7 @@ const nameApps = () => {
 
 const show = id => {
   app = root.dataset.app = id;
+  if (viewer.open) viewer.close();
   if (id !== HOME) { drawIcon(hereIcon, id); here.textContent = nameOf(id); }
   scrollTo({ top: 0, behavior: "instant" });
   flowAt = 0;
@@ -264,7 +265,7 @@ const openApp = (id, el) => {
   sync();
 };
 addEventListener("popstate", e => sync(e.hasUAVisualTransition));
-addEventListener("keydown", e => { if (e.key === "Escape" && os() && app !== HOME) openApp(HOME); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !viewer.open && os() && app !== HOME) openApp(HOME); });
 
 const setOs = () => {
   root.classList.toggle("os", small.matches);
@@ -302,11 +303,11 @@ const splitStatement = () => {
 
 /* ---------- Animaciones de entrada: una sola vez ---------- */
 const seen = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return;
+  if (!e.isIntersecting || e.intersectionRatio < .35 && !e.target.matches(".wallet")) return;
   e.target.classList.add("in"); seen.unobserve(e.target);
   if (e.target === photo && !reduced.matches) revealPhoto();
-}), { threshold: .35 });
-[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
+}), { threshold: [.02, .35] });
+[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, $(".wallet")].forEach(el => seen.observe(el));
 if (reduced.matches) photoCv.style.display = "none";
 else if (photoImg.complete) drawPhoto(7); else photoImg.addEventListener("load", () => drawPhoto(7), { once: true });
 
@@ -352,6 +353,43 @@ const openService = li => {
   serviceIcon.dataset.shape = $("button", li).dataset.icon;
 };
 services.forEach(li => $("button", li).addEventListener("click", () => openService(li)));
+
+/* ---------- Formación: billetera de certificados ---------- */
+const passes = $$(".wallet li"), holo = $(".holo"), docBtn = $(".doc"), sheet = $(".sheet"), sheetImg = $("img", sheet), viewer = $(".viewer"), viewerImg = $("img", viewer);
+const passBtn = li => $("button", li), docSrc = b => `Images/certificado-${b.dataset.doc}.webp`;
+let pass = passes[0], flip = 0;
+const nameDoc = () => {
+  const name = $("span", passBtn(pass)).textContent;
+  docBtn.setAttribute("aria-label", (lang === "es" ? "Ampliar certificado: " : "Enlarge certificate: ") + name);
+  viewerImg.alt = (lang === "es" ? "Certificado: " : "Certificate: ") + name;
+};
+const openPass = async li => {
+  // En pantallas bajas el certificado puede haber quedado arriba: vuelve a la vista
+  const r = holo.getBoundingClientRect(), bar = os() ? 64 : 0;
+  if (os() && r.top < bar) scrollToY(scrollY + r.top - bar - 8);
+  if (li === pass) return;
+  pass = li;
+  passes.forEach(o => { o.classList.toggle("open", o === li); passBtn(o).setAttribute("aria-expanded", o === li); });
+  nameDoc();
+  const n = ++flip, b = passBtn(li), next = new Image();
+  next.src = docSrc(b);
+  const spin = (a, z, easing) => sheet.animate([{ transform: `rotateY(${a}deg) scale(${a ? .86 : 1})` }, { transform: `rotateY(${z}deg) scale(${z ? .86 : 1})` }], { duration: 260, easing, fill: "both" });
+  if (!reduced.matches) window.swarm?.burst(time);
+  // Gira de canto, cambia de documento y termina el giro
+  const out = reduced.matches ? null : spin(0, 90, "ease-in");
+  await Promise.all([out?.finished, next.decode().catch(() => {})]);
+  if (n !== flip) return out?.cancel();
+  sheetImg.src = next.src; sheetImg.width = b.dataset.w; sheetImg.height = b.dataset.h;
+  sheet.style.setProperty("--ar", b.dataset.w / b.dataset.h);
+  if (!out) return;
+  const back = spin(-90, 0, "cubic-bezier(.2,.8,.3,1)");
+  out.cancel();
+  back.finished.then(() => back.cancel(), () => {});
+};
+passes.forEach(li => passBtn(li).addEventListener("click", () => openPass(li)));
+docBtn.addEventListener("click", () => { viewerImg.src = docSrc(passBtn(pass)); viewer.showModal(); lenis?.stop(); });
+viewer.addEventListener("click", e => { if (e.target !== viewerImg) viewer.close(); });
+viewer.addEventListener("close", () => lenis?.start());
 
 /* ---------- Un solo ciclo para todo: desplazamiento, página y gráficos ---------- */
 const navLinks = $$('#menu > a'), navTargets = navLinks.map(a => $(a.getAttribute("href")));
@@ -446,6 +484,7 @@ const setLang = l => {
   langBtn.setAttribute("aria-label", l === "es" ? "Switch to English" : "Cambiar a español");
   hellos = 0; navNow = -2; lastY = -1;
   nameApps();
+  nameDoc();
   splitStatement();
 };
 langBtn.addEventListener("click", () => {
@@ -468,7 +507,7 @@ requestAnimationFrame(t => { last = t; frame(t); });
 // Las figuras y capturas se preparan en ratos libres para que no frenen al llegar a ellas
 addEventListener("load", () => {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
-  const jobs = [...(window.swarm?.shapes || []).map(k => () => window.swarm?.prepare(k)), ...$$(".screens img").map(i => () => { i.loading = "eager"; i.decode?.().catch(() => {}); })];
+  const jobs = [...(window.swarm?.shapes || []).map(k => () => window.swarm?.prepare(k)), ...$$(".screens img, .sheet img").map(i => () => { i.loading = "eager"; i.decode?.().catch(() => {}); })];
   const run = () => { const j = jobs.shift(); if (j) { j(); idle(run); } };
   setTimeout(() => idle(run), touch ? 100 : 1200);
 });

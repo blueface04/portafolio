@@ -215,15 +215,46 @@ html:not(.gl) .skills { background: var(--cobalt); }
 
 /* Formación */
 .path { display: grid; align-content: center; }
-.path-grid { display: grid; grid-template-columns: 13rem 1fr; gap: 6rem; margin-top: 1.4rem; }
-.path li { padding: 1rem 0; }
-.path h3 { font-size: 2.3rem; line-height: 1.08; font-weight: 750; font-stretch: 115%; transform-origin: 0 50%; }
-.js .path li h3 { transform: scaleX(.45); opacity: 0; transition: transform .9s var(--out), opacity .4s; }
-.js .path li.in h3 { transform: none; opacity: 1; }
-.path li:nth-child(2) h3 { transition-delay: .12s; }
-.path li:nth-child(3) h3 { transition-delay: .24s; }
-.path li:nth-child(4) h3 { transition-delay: .36s; }
-.path li p { margin-top: .3rem; font-size: 1.15rem; }
+.path-intro { font-size: 1.3rem; line-height: 1.42; margin-top: .8rem; }
+.path-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 5vw; align-items: center; margin-top: 1.2rem; }
+
+/* Billetera: los pases salen de una misma pila; el elegido se abre */
+.wallet { --pass: 4.6rem; }
+.wallet li { position: relative; z-index: var(--i); padding: .85rem 1.5rem 1.35rem; margin-top: -.75rem; border-radius: 1.3rem; background: linear-gradient(165deg, #2c3075, #171a50 70%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .17), 0 -8px 22px rgb(5 6 34 / .4); transition: transform .9s var(--out), background-color .3s; }
+.wallet li:first-child { margin-top: 0; }
+.wallet li:last-child { padding-bottom: .95rem; }
+.js .wallet:not(.in) li { transform: translateY(calc(var(--i) * -88%)); }
+.wallet li.open { background: linear-gradient(165deg, #4a3f9e, #251f6c 75%); box-shadow: inset 0 0 0 1.5px rgb(255 190 110 / .75), 0 -8px 22px rgb(5 6 34 / .4); }
+.path h3 { font-size: 1.45rem; line-height: 1.2; font-weight: 750; font-stretch: 112%; }
+.wallet button { display: flex; width: 100%; padding: 0; align-items: baseline; gap: 1rem; text-align: left; font: inherit; font-stretch: inherit; }
+.wallet button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* todo el pase se puede tocar */
+.wallet button:focus-visible { outline: none; }
+.wallet button:focus-visible::after { outline: 3px solid var(--amber); outline-offset: -3px; border-radius: 1.3rem; }
+.wallet small { margin-left: auto; font: 600 1.1rem var(--body); color: var(--ice); }
+.wallet .open h3 { color: var(--amber); }
+@media (hover: hover) { .wallet li:hover h3 { color: var(--amber); } }
+.wallet p { font-size: 1.05rem; line-height: 1.4; }
+.more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .45s var(--out), visibility .45s; }
+.more p { overflow: hidden; min-height: 0; color: #fff; }
+.open .more { grid-template-rows: 1fr; visibility: visible; }
+
+/* Proyector: el certificado flota sobre el haz de partículas */
+.holo { --tall: min(48vh, 31vw); position: relative; display: grid; justify-items: center; align-items: center; height: calc(var(--tall) * 1.3); padding-bottom: calc(var(--tall) * .22); perspective: 1300px; }
+.doc { display: grid; place-items: center; width: 100%; cursor: zoom-in; animation: hover 5s ease-in-out infinite alternate; transform-style: preserve-3d; }
+.sheet { position: relative; display: block; width: min(94%, calc(var(--tall) * var(--ar))); aspect-ratio: var(--ar); border-radius: 8px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgb(255 214 150 / .8), 0 0 46px rgb(255 178 90 / .38), 0 24px 60px rgb(4 5 30 / .55); }
+.sheet img { width: 100%; height: 100%; }
+.sheet::after { content: ""; position: absolute; inset: 0; background: linear-gradient(112deg, transparent 38%, rgb(150 190 255 / .34) 46%, rgb(255 180 235 / .34) 52%, rgb(255 225 150 / .3) 57%, transparent 66%) 130% 0 / 260% 100% no-repeat; animation: sheen 6.5s ease-in-out infinite; }
+@keyframes hover { from { transform: translateY(-5px) rotateY(-5deg) rotateX(1.5deg); } to { transform: translateY(6px) rotateY(5deg) rotateX(-1.5deg); } }
+@keyframes sheen { 0%, 45% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+
+/* Certificado ampliado */
+.viewer { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 72px 16px 24px; background: rgb(5 7 32 / .95); overflow: auto; }
+.viewer[open] { display: grid; place-items: center; animation: appear .3s var(--out); }
+.viewer img { max-width: 100%; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); width: auto; height: auto; border-radius: 8px; }
+html .viewer .close.close { display: block; position: fixed; top: 12px; right: 16px; width: 48px; height: 48px; border-radius: 50%; background: rgb(255 255 255 / .16); }
+@keyframes appear { from { opacity: 0; transform: scale(.94); } }
+.close::before, .close::after { content: ""; position: absolute; left: 13px; right: 13px; top: calc(50% - 1.25px); height: 2.5px; border-radius: 2px; background: #fff; transform: rotate(45deg); }
+.close::after { transform: rotate(-45deg); }
 
 /* Contacto */
 .contact { color: var(--ink); display: grid; grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.4rem 5vw; align-items: center; }
@@ -257,7 +288,7 @@ footer a { padding: 6px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .js .stretch, .js .path li h3 { transform: none; opacity: 1; }
+  .js .stretch, .js .wallet:not(.in) li { transform: none; opacity: 1; }
   .js .statement span { opacity: 1; }
   .skills { height: auto; }
   .stage { position: relative; }

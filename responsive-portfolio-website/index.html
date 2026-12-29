@@ -220,13 +220,37 @@
 
     <section class="path" id="formacion" data-bg="violet" data-stop>
       <h2 class="stretch on-top" data-en="Education">Formación</h2>
+      <p class="path-intro on-top" data-en="Over 700 certified hours. Pick a pass to see its certificate.">Más de 700 horas certificadas. Elige un pase para ver su certificado.</p>
       <div class="path-grid">
-        <div class="rail" data-shape="helix"></div>
-        <ul class="on-top">
-          <li><h3 data-en="Software development">Desarrollo de software</h3><p data-en="Semillero Digital Intro, 2024 to 2025">Semillero Digital Intro, 2024 a 2025</p></li>
-          <li><h3 data-en="Cybersecurity">Ciberseguridad</h3><p>SECOM</p></li>
-          <li><h3 data-en="Office suite">Paquete de Office</h3><p>SECOM</p></li>
-          <li><h3 data-en="High school diploma">Bachiller</h3><p>Liceo Román Baldorioty de Castro</p></li>
+        <div class="holo" data-shape="beam">
+          <button class="doc on-top" type="button"><span class="sheet" style="--ar:1.303"><img src="Images/certificado-full-stack.webp" width="1200" height="921" alt="" loading="lazy" decoding="async" /></span></button>
+        </div>
+        <ul class="wallet on-top">
+          <li class="open" style="--i:0">
+            <h3><button type="button" aria-expanded="true" data-doc="full-stack" data-w="1200" data-h="921"><span>Full Stack Developer</span><small>2026</small></button></h3>
+            <p>Certiplus</p>
+            <div class="more"><p data-en="Expert level certification, valid until November 2029.">Certificación de nivel experto, vigente hasta noviembre de 2029.</p></div>
+          </li>
+          <li style="--i:1">
+            <h3><button type="button" aria-expanded="false" data-doc="semillero" data-w="1200" data-h="926"><span data-en="High-impact programming">Programación de alto impacto</span><small>2025</small></button></h3>
+            <p>Semillero Digital INTRO</p>
+            <div class="more"><p data-en="240 hours over six months: HTML, CSS, JavaScript and Python.">240 horas en seis meses: HTML, CSS, JavaScript y Python.</p></div>
+          </li>
+          <li style="--i:2">
+            <h3><button type="button" aria-expanded="false" data-doc="ciberseguridad" data-w="953" data-h="1200"><span data-en="Cybersecurity">Ciberseguridad</span><small>2024</small></button></h3>
+            <p data-en="INFOTEP, at SECOM">INFOTEP, en SECOM</p>
+            <div class="more"><p data-en="310 hours of cybersecurity support services.">310 horas de servicios auxiliares en ciberseguridad.</p></div>
+          </li>
+          <li style="--i:3">
+            <h3><button type="button" aria-expanded="false" data-doc="office" data-w="953" data-h="1200"><span data-en="Office suite">Paquete de Office</span><small>2023</small></button></h3>
+            <p data-en="INFOTEP, at SECOM">INFOTEP, en SECOM</p>
+            <div class="more"><p data-en="200 hours of office software.">200 horas de programas de oficina.</p></div>
+          </li>
+          <li style="--i:4">
+            <h3><button type="button" aria-expanded="false" data-doc="bachiller" data-w="927" data-h="1200"><span data-en="High school diploma">Bachiller</span><small>2023</small></button></h3>
+            <p>Liceo Román Baldorioty de Castro</p>
+            <div class="more"><p data-en="Humanities and Social Sciences.">Humanidades y Ciencias Sociales.</p></div>
+          </li>
         </ul>
       </div>
     </section>
@@ -248,6 +272,11 @@
       </footer>
     </section>
   </main>
+
+  <dialog class="viewer">
+    <button class="close" type="button" aria-label="Cerrar certificado" data-en-label="Close certificate"></button>
+    <img alt="" />
+  </dialog>
 
   <script src="particles-data.js"></script>
   <script src="lenis.min.js"></script>
