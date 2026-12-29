@@ -15,6 +15,11 @@
   <link rel="stylesheet" href="style.css" />
   <script>
     document.documentElement.classList.add("js");
+    // En el celular el portafolio funciona como un sistema: un inicio con iconos y cada sección a pantalla completa
+    if (matchMedia("(max-width: 860px)").matches) {
+      document.documentElement.classList.add("os");
+      document.documentElement.dataset.app = /^#(proyectos|sobre-mi|habilidades|servicios|formacion|contacto)$/.test(location.hash) ? location.hash.slice(1) : "inicio";
+    }
     // Safari (iPhone, iPad y Mac) lleva el fondo ligero; los demás navegadores, el animado
     if (/^Apple/.test(navigator.vendor) && /Version\/.+Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|OPX\/|GSA\/|DuckDuckGo|Ddg\/|YaBrowser/.test(navigator.userAgent) && !navigator.brave) document.documentElement.classList.add("calm");
   </script>
@@ -25,8 +30,8 @@
 
   <header class="bar">
     <a class="brand" href="#inicio">Josué Ramírez</a>
+    <canvas class="here-icon" aria-hidden="true"></canvas>
     <span class="here" aria-hidden="true"></span>
-    <span class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <nav id="menu" aria-label="Principal">
       <a href="#proyectos" data-en="Projects">Proyectos</a>
       <a href="#sobre-mi" data-en="About">Sobre mí</a>
@@ -34,13 +39,9 @@
       <a href="#servicios" data-en="Services">Servicios</a>
       <a href="#formacion" data-en="Education">Formación</a>
       <a href="#contacto" data-en="Contact">Contacto</a>
-      <div class="menu-actions">
-        <a class="btn" href="https://wa.me/18099616926" target="_blank" rel="noopener" data-en="Message me on WhatsApp">Escríbeme por WhatsApp</a>
-        <a class="btn ghost" href="Cv Josue.pdf" download="CV Josué Ramírez.pdf" data-en="Download CV">Descargar CV</a>
-      </div>
     </nav>
     <button class="lang" type="button" lang="en" aria-label="Switch to English">EN</button>
-    <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><i></i><i></i></button>
+    <a class="close" href="#inicio" aria-label="Cerrar y volver al inicio" data-en-label="Close and go home"></a>
   </header>
 
   <!-- Enjambre de partículas: toma la forma del elemento [data-shape] más cercano al centro de la pantalla -->
@@ -57,6 +58,14 @@
           <a class="btn ghost" href="Cv Josue.pdf" download="CV Josué Ramírez.pdf" data-en="Download CV">Descargar CV</a>
         </div>
       </div>
+      <nav class="apps" aria-label="Secciones" data-en-label="Sections">
+        <a href="#proyectos" data-app="proyectos"><canvas aria-hidden="true"></canvas><span data-en="Projects">Proyectos</span></a>
+        <a href="#sobre-mi" data-app="sobre-mi"><canvas aria-hidden="true"></canvas><span data-en="About">Sobre mí</span></a>
+        <a href="#habilidades" data-app="habilidades"><canvas aria-hidden="true"></canvas><span data-en="Skills">Habilidades</span></a>
+        <a href="#servicios" data-app="servicios"><canvas aria-hidden="true"></canvas><span data-en="Services">Servicios</span></a>
+        <a href="#formacion" data-app="formacion"><canvas aria-hidden="true"></canvas><span data-en="Education">Formación</span></a>
+        <a href="#contacto" data-app="contacto"><canvas aria-hidden="true"></canvas><span data-en="Contact">Contacto</span></a>
+      </nav>
     </section>
 
     <section class="projects" id="proyectos" data-bg="night">

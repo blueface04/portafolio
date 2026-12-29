@@ -15,39 +15,39 @@ const calm = document.documentElement.classList.contains("calm"); // Safari: fon
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
 const small = matchMedia("(max-width: 860px)");
-const titles2 = $$("main h2");
-const sections = $$("[data-bg]"), anchors = [...$$("[data-shape]"), ...titles2], skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
+const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
 const canvas = $("#swarm");
 let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 
-/* ---------- Títulos en el celular: las partículas los escriben y luego quedan sólidos ---------- */
-const nameTitles = () => titles2.forEach(h => { h.dataset.shape = "word:" + h.textContent; if (h.closest(".contact")) h.dataset.palette = "amber"; });
-
 /* ---------- Fondo en Safari: una imagen por sección, con borde de ola ---------- */
-const WAVE = 20, FADE = .5;
+const WAVE = 20;
 const live = calm && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { rootMargin: "30%" });
-const skies = [];
+const skies = new Map();
 let skyTimer = 0;
-const placeSkies = now => tops.forEach((t, i) => {
-  let s = skies[i];
+const placeSkies = now => {
+  skies.forEach((s, el) => { s.box.hidden = !tops.some(t => t.el === el); });
+  tops.forEach(t => placeSky(t, now));
+};
+const placeSky = (t, now) => {
+  const i = sections.indexOf(t.el);
+  let s = skies.get(t.el);
   if (!s) {
     const box = document.createElement("div"), layers = [0, 1].map(() => document.createElement("canvas"));
     box.className = "sky" + (t.el === hero ? " hero-sky" : "");
     const wave = `polygon(${Array.from({ length: 41 }, (_, n) => `${n * 2.5}% ${(WAVE + 12 * Math.sin(n * .225 + i * 2) + 6 * Math.sin(n * .425 + i)).toFixed(1)}px`).join()},100% 100%,0 100%)`;
     box.append(...layers); canvas.before(box); live.observe(box);
-    s = skies[i] = { box, layers, wave, w: 0, h: 0 };
+    skies.set(t.el, s = { box, layers, wave, w: 0, h: 0 });
   }
-  // En el celular no hay borde: el color de una sección se funde con el de la anterior
-  const lift = small.matches ? (i ? vh * FADE : 0) : WAVE, top = t.top - lift, h = t.h + lift + WAVE;
-  if (i) s.box.style.clipPath = small.matches ? "none" : s.wave;
+  if (i) s.box.style.clipPath = small.matches ? "none" : s.wave; // en el celular cada sección está sola
+  const top = t.top - WAVE, h = t.h + WAVE * 2;
   s.box.style.top = top + "px"; s.box.style.height = h + "px";
   if (s.w === vw && Math.abs(s.h - h) < h * (touch ? .12 : .02)) return;
   // Al cambiar el tamaño de la ventana se pinta una sola vez, cuando termina
   if (s.w && !touch && !now) { clearTimeout(skyTimer); skyTimer = setTimeout(() => placeSkies(true), 160); return; }
   s.w = vw; s.h = h;
-  s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2, fade: small.matches && i ? lift : 0 }, heroFace));
-});
+  s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
+};
 
 const measure = () => {
   const y = scrollY, page = el => el.getBoundingClientRect().top + y;
@@ -60,8 +60,8 @@ const measure = () => {
   }
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
-  tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight }));
-  marks = [...titles2, ...anchors.filter(a => a.tagName !== "H2")].filter(a => small.matches || a.tagName !== "H2").map(a => {
+  tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight })).filter(t => t.h);
+  marks = anchors.filter(a => a.offsetParent).map(a => {
     const inStage = stage.contains(a) && sticky, base = inStage ? skills : a;
     return { el: a, top: page(base), h: base.offsetHeight };
   });
@@ -88,29 +88,156 @@ const settle = now => {
   if (next !== undefined && Math.abs(next - y) > 1) scrollToY(next);
 };
 
-/* ---------- Menú móvil ---------- */
-const menu = $("#menu"), burger = $(".burger");
-const setMenu = open => {
-  menu.classList.toggle("open", open);
-  burger.setAttribute("aria-expanded", open);
-  burger.setAttribute("aria-label", lang === "es" ? (open ? "Cerrar menú" : "Abrir menú") : (open ? "Close menu" : "Open menu"));
-  $("#main").inert = open;
-  document.body.style.overflow = open ? "hidden" : "";
-};
-burger.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+/* ---------- Enlaces internos ---------- */
 document.addEventListener("click", e => {
-  const a = e.target.closest('a[href^="#"]');
-  if (!a) return;
-  setMenu(false);
-  const target = $(a.getAttribute("href"));
+  const a = e.target.closest('a[href^="#"]'), target = a && $(a.getAttribute("href"));
   if (!target) return;
   e.preventDefault();
+  if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); return; }
+  if (os()) return openApp(target.id, a);
   history.replaceState(null, "", a.hash);
   scrollToY(Math.min(target.getBoundingClientRect().top + scrollY, maxScroll), { duration: 1.3 });
-  if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
 });
-addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); burger.focus(); } });
-matchMedia("(min-width: 861px)").addEventListener("change", e => { if (e.matches) setMenu(false); });
+
+/* ---------- Celular: inicio con iconos y cada sección como una app ---------- */
+const HOME = "inicio", ids = sections.map(s => s.id).filter(id => id !== HOME);
+const appLinks = $$(".apps a"), nameOf = id => $("span", appLinks[ids.indexOf(id)]).textContent;
+const tints = { proyectos: "#1c30d6", "sobre-mi": "#5a2ad8", habilidades: "#0f7fa8", servicios: "#b3267f", formacion: "#7a35c9", contacto: "#c96a10" };
+
+// Iconos: el mismo polvo de luz que forma las figuras
+const glyphs = {
+  proyectos: "M20 26h60v40H20zM50 66v14M34 80h32",
+  "sobre-mi": "M65 36a15 15 0 1 1-30 0a15 15 0 1 1 30 0M23 82a27 27 0 0 1 54 0",
+  habilidades: "M34 30L14 50l20 20M66 30l20 20l-20 20M57 24L43 76",
+  servicios: "M50 16l24 36l-12 26H38L26 52zM50 18v32",
+  formacion: "M50 24l38 18l-38 18l-38-18zM28 51v19l22 9l22-9V51M88 42v24",
+  contacto: "M18 24h64v42H46L30 82V66H18z"
+};
+const icons = {};
+const drawIcon = (cv, id) => {
+  if (!icons[id]) {
+    const s = document.createElement("canvas"), out = document.createElement("canvas"), g = s.getContext("2d", { willReadFrequently: true });
+    s.width = s.height = 100; out.width = out.height = 216;
+    g.lineWidth = 7; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D(glyphs[id]));
+    const px = g.getImageData(0, 0, 100, 100).data, hit = [], c = out.getContext("2d"), r = Math.random;
+    for (let i = 0; i < 1e4; i++) if (px[i * 4 + 3] > 128) hit.push(i);
+    for (let n = 0; n < 1500; n++) {
+      const i = hit[r() * hit.length | 0], far = n % 9 ? 0 : 9;
+      c.fillStyle = r() < .72 ? "#ffd592" : "#fff"; c.globalAlpha = .6 + r() * .4;
+      c.beginPath(); c.arc(18 + (i % 100 + r() + (r() - .5) * far) * 1.8, 18 + ((i / 100 | 0) + r() + (r() - .5) * far) * 1.8, .9 + r() * 1.4, 0, 7); c.fill();
+    }
+    icons[id] = out;
+  }
+  cv.width = cv.height = 216; cv.getContext("2d").drawImage(icons[id], 0, 0);
+};
+
+const root = document.documentElement, here = $(".here"), hereIcon = $(".here-icon"), nexts = [];
+const veil = document.createElement("div"), splash = document.createElement("canvas");
+veil.className = "veil"; splash.className = "splash"; veil.hidden = splash.hidden = true;
+let app = HOME, moving = false, fromEl = null;
+const os = () => root.classList.contains("os");
+const wanted = () => ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : HOME;
+
+// Al final de cada sección, el paso a la siguiente
+const buildApps = () => {
+  if (nexts.length) return;
+  document.body.append(veil, splash);
+  appLinks.forEach((a, i) => { a.style.setProperty("--c", tints[ids[i]]); drawIcon($("canvas", a), ids[i]); });
+  ids.forEach((id, i) => {
+    const to = ids[i + 1] || HOME, a = document.createElement("a");
+    a.className = "next on-top"; a.href = "#" + to;
+    a.innerHTML = "<span></span><strong></strong>";
+    if (to !== HOME) { const cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true"); a.style.setProperty("--c", tints[to]); drawIcon(cv, to); a.append(cv); }
+    const foot = $("footer", $("#" + id)); foot ? foot.before(a) : $("#" + id).append(a);
+    nexts.push({ a, to });
+  });
+};
+const nameApps = () => {
+  nexts.forEach(({ a, to }) => {
+    a.children[0].textContent = to === HOME ? (lang === "es" ? "Volver al" : "Back to") : (lang === "es" ? "Siguiente" : "Next");
+    a.children[1].textContent = to === HOME ? (lang === "es" ? "Inicio" : "Home") : nameOf(to);
+  });
+  if (app !== HOME) here.textContent = nameOf(app);
+};
+
+const show = id => {
+  app = root.dataset.app = id;
+  if (id !== HOME) { root.style.setProperty("--c", tints[id]); drawIcon(hereIcon, id); here.textContent = nameOf(id); }
+  scrollTo({ top: 0, behavior: "instant" });
+  remeasure();
+};
+const play = (el, frames, duration, easing = "cubic-bezier(.3,0,.1,1)") => el.animate(frames, { duration, easing, fill: "both" });
+const paintDone = () => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 250); });
+
+// La sección crece desde su icono hasta llenar la pantalla; al cerrar, vuelve a él
+const turn = async id => {
+  const opening = id !== HOME, tint = opening ? id : app, home = appLinks[ids.indexOf(tint)];
+  const w = innerWidth, h = innerHeight, side = Math.max(w, h) * 1.5;
+  const spot = el => { const r = el.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - side / 2}px,${r.top + r.height / 2 - side / 2}px) scale(${Math.max(r.width, 40) / side})`; };
+  const full = `translate(${(w - side) / 2}px,${(h - side) / 2}px) scale(1)`, size = 132;
+  const small = el => { const r = el.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - size / 2}px,${r.top + r.height / 2 - size / 2}px) scale(${Math.max(r.width, 40) / size})`; };
+  const mid = `translate(${(w - size) / 2}px,${(h - size) / 2}px) scale(1)`;
+  veil.style.cssText = `width:${side}px;height:${side}px;--c:${tints[tint]}`;
+  drawIcon(splash, tint);
+  const src = fromEl?.isConnected && $("canvas", fromEl) || $("canvas", home);
+  const visible = src.getBoundingClientRect().width > 0, runs = [];
+  if (opening) {
+    const a = visible ? spot(src) : full.replace("scale(1)", "scale(.02)"), b = visible ? small(src) : mid.replace("scale(1)", "scale(.1)");
+    veil.hidden = splash.hidden = false;
+    runs.push(play(veil, [{ transform: a }, { transform: full }], 480), play(splash, [{ transform: b }, { transform: mid }], 480));
+    if (app === HOME) runs.push(play(hero, [{ transform: "none", opacity: 1 }, { transform: "scale(.9)", opacity: 0 }], 360));
+    await runs[0].finished;
+    show(id);
+    await paintDone();
+    const out = [play(veil, [{ opacity: 1 }, { opacity: 0 }], 340, "ease-out"), play(splash, [{ transform: mid, opacity: 1 }, { transform: mid.replace("scale(1)", "scale(1.7)"), opacity: 0 }], 340, "ease-out")];
+    await out[0].finished;
+    runs.push(...out);
+  } else {
+    veil.hidden = splash.hidden = false;
+    runs.push(play(veil, [{ transform: full, opacity: 0 }, { transform: full, opacity: 1 }], 170, "linear"), play(splash, [{ transform: mid, opacity: 0 }, { transform: mid, opacity: 1 }], 170, "linear"));
+    await runs[0].finished;
+    show(HOME);
+    await paintDone();
+    const icon = $("canvas", home);
+    runs.push(play(veil, [{ transform: full }, { transform: spot(icon) }], 460), play(splash, [{ transform: mid }, { transform: small(icon) }], 460), play(hero, [{ transform: "scale(.9)", opacity: .2 }, { transform: "none", opacity: 1 }], 460));
+    await runs[2].finished;
+  }
+  veil.hidden = splash.hidden = true;
+  runs.forEach(r => r.cancel());
+};
+
+// La dirección de la página manda: así el botón o gesto de volver del teléfono también cierra la sección
+const sync = async jump => {
+  if (!os() || moving) return;
+  moving = true;
+  root.classList.add("turning");
+  try {
+    for (let id = wanted(); id !== app; id = wanted()) {
+      const left = app;
+      if (jump || reduced.matches) show(id); else await turn(id);
+      const target = id === HOME ? appLinks[ids.indexOf(left)] : $("h2", $("#" + id));
+      if (id !== HOME) target.tabIndex = -1;
+      target?.focus({ preventScroll: true });
+    }
+  } finally { moving = false; fromEl = null; root.classList.remove("turning"); }
+};
+const openApp = (id, el) => {
+  if (moving || id === app) return;
+  fromEl = el;
+  const go = to => to === HOME ? location.pathname + location.search : "#" + to;
+  if (id === HOME && history.state?.home) return history.back(); // el inicio ya está justo detrás
+  if (app === HOME) history.pushState({ home: true }, "", go(id)); else history.replaceState(history.state, "", go(id));
+  sync();
+};
+addEventListener("popstate", e => sync(e.hasUAVisualTransition));
+addEventListener("keydown", e => { if (e.key === "Escape" && os() && app !== HOME) openApp(HOME); });
+
+const setOs = () => {
+  root.classList.toggle("os", small.matches);
+  history.scrollRestoration = small.matches ? "manual" : "auto";
+  if (small.matches) { buildApps(); nameApps(); show(wanted()); }
+  else { app = HOME; delete root.dataset.app; remeasure(); $("#" + wanted()).scrollIntoView({ behavior: "instant" }); }
+};
 
 /* ---------- Foto: de píxeles grandes a nítida ---------- */
 const photo = $(".photo"), photoImg = $("img", photo), photoCv = $("canvas", photo), pctx = photoCv.getContext("2d");
@@ -194,7 +321,6 @@ services.forEach(li => $("button", li).addEventListener("click", () => openServi
 
 /* ---------- Un solo ciclo para todo: desplazamiento, página y gráficos ---------- */
 const navLinks = $$('#menu > a'), navTargets = navLinks.map(a => $(a.getAttribute("href")));
-const bar = $(".bar"), here = $(".here"), stepMarks = $$(".steps i");
 let time = 0, last = 0, navNow = -2, mouseX = -999, mouseY = -999, softX = 0, softY = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { mouseX = e.clientX; mouseY = e.clientY; window.swarm?.mouse(mouseX, mouseY, 1); } }, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => window.swarm?.mouse(mouseX, mouseY, 0));
@@ -216,10 +342,6 @@ const updatePage = y => {
   if (cur !== navNow) {
     navNow = cur;
     navLinks.forEach((a, i) => i === cur ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
-    // En el celular la barra dice en qué sección estás y cuántas faltan
-    bar.classList.toggle("located", cur >= 0);
-    if (cur >= 0) here.textContent = navLinks[cur].textContent;
-    stepMarks.forEach((m, i) => { m.className = i === cur ? "now" : i < cur ? "past" : ""; });
   }
 };
 let skillsRun = 0;
@@ -239,21 +361,17 @@ const frame = now => {
   const still = reduced.matches;
   if (!still) time += dt;
   lenis?.raf(now); settle(now);
-  if (touch && menu.classList.contains("open")) return; // el menú tapa todo: no hay nada que dibujar
   const y = scrollY, mid = y + vh / 2;
   if (!window.swarm) { if (y !== lastY) { updatePage(y); lastY = y; } return; }
   watch(ms);
 
   // Figura más cercana al centro de la pantalla
-  let best = marks.find(m => m.el.tagName !== "H2"), score = Infinity, drive = -1;
+  let best = marks[0], score = Infinity;
   for (const m of marks) {
     const s = Math.max(m.top - mid, mid - m.top - m.h, 0) * 10 + Math.abs(m.top + m.h / 2 - mid) * .01;
-    // El nombre de una sección manda desde que asoma hasta que se vuelve texto sólido
-    const at = (m.top + m.h / 2 - y) / vh;
-    if (m.el.tagName === "H2" && at > .37 && at < 1.12) { best = m; drive = clamp((1.12 - at) / .55); break; } // el dedo marca cuánto se ha formado
-    if (s < score && m.el.tagName !== "H2") { score = s; best = m; }
+    if (s < score) { score = s; best = m; }
   }
-  const heroAmt = clamp(1.15 - y / (vh * .85));
+  const heroAmt = os() ? +(app === HOME) : clamp(1.15 - y / (vh * .85));
   // Hasta tres secciones pueden verse a la vez dentro del lienzo
   let top = y;
   if (calm) {
@@ -268,9 +386,9 @@ const frame = now => {
   }
   let i = 0;
   while (i < tops.length - 1 && tops[i + 1].top <= top) i++;
-  const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch * 1.6 ? tops[k].top - top : ch * 3;
+  const at = k => tops[Math.min(k, tops.length - 1)], edge = k => k < tops.length && tops[k].top - top <= ch ? tops[k].top - top : ch * 3;
   softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, drive, calm ? null : {
+  window.swarm.draw(best.el, time, still ? 1 : dt, top, y - top, still, heroFace, heroAmt, calm ? null : {
     t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge(i + 1), edge2: edge(i + 2), mx: softX, my: softY,
     top: at(i).el.dataset.bg, bottom: at(i + 1).el.dataset.bg, last: at(i + 2).el.dataset.bg
   });
@@ -279,8 +397,9 @@ const frame = now => {
 
 /* ---------- Idioma ---------- */
 const texts = $$("[data-en]").map(el => ({ el, es: el.textContent, en: el.dataset.en }));
-const langBtn = $(".lang"), tablist = $(".tabs"), titles = { es: document.title, en: "Josué Ramírez, web developer" };
-const attrs = [...$$("[data-en-alt]").map(i => [i, "alt", i.alt, i.dataset.enAlt]), [tablist, "aria-label", tablist.getAttribute("aria-label"), tablist.dataset.enLabel]];
+const langBtn = $(".lang"), titles = { es: document.title, en: "Josué Ramírez, web developer" };
+const labels = $$("[data-en-label]");
+const attrs = [...$$("[data-en-alt]").map(i => [i, "alt", i.alt, i.dataset.enAlt]), ...labels.map(el => [el, "aria-label", el.getAttribute("aria-label"), el.dataset.enLabel])];
 const setLang = l => {
   lang = l;
   document.documentElement.lang = l;
@@ -291,8 +410,7 @@ const setLang = l => {
   langBtn.lang = l === "es" ? "en" : "es";
   langBtn.setAttribute("aria-label", l === "es" ? "Switch to English" : "Cambiar a español");
   hellos = 0; navNow = -2; lastY = -1;
-  nameTitles();
-  setMenu(menu.classList.contains("open"));
+  nameApps();
   splitStatement();
 };
 langBtn.addEventListener("click", () => {
@@ -305,7 +423,8 @@ setLang(saved === "en" ? "en" : "es");
 
 /* ---------- Arranque ---------- */
 const remeasure = () => { measure(); skillsRun = skills.offsetHeight - vh; lastY = -1; };
-remeasure();
+if (small.matches) setOs(); else remeasure();
+small.addEventListener("change", setOs);
 if (!sticky) setStep(0);
 new ResizeObserver(remeasure).observe(document.body);
 addEventListener("resize", () => { if (!touch || document.documentElement.clientWidth !== vw) remeasure(); });
