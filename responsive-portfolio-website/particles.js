@@ -7,7 +7,9 @@
 
   /* ---------- Formas: x, y, z centrados; s = tamaño relativo; t = tono ---------- */
   const raw = Uint8Array.from(atob(D.face), c => c.charCodeAt(0));
-  const N = raw.length / 6;
+  const ALL = raw.length / 6;
+  // En pantallas táctiles se usan menos partículas, algo más grandes: se ve igual y cuesta menos
+  const lite = matchMedia("(pointer: coarse)").matches, N = lite ? Math.round(ALL * .72) : ALL;
   const make = (w, h, dot, fill, opt = {}) => {
     const p = new Float32Array(N * 5);
     for (let i = 0; i < N; i++) p.set(fill(i), i * 5);
@@ -16,11 +18,11 @@
   const R = Math.random;
   const gauss = () => (R() + R() + R() - 1.5) / 1.5;
 
-  const xy = new Uint16Array(raw.buffer, 0, N * 2);
+  const xy = new Uint16Array(raw.buffer, 0, ALL * 2);
   const builders = {
     face: () => make(D.faceRatio, 1, 1 / 128, i => {
-      const t = raw[N * 4 + i * 2 + 1] / 255;
-      return [(xy[i * 2] / 65535 - .5) * D.faceRatio, xy[i * 2 + 1] / 65535 - .5, (raw[N * 4 + i * 2] / 255 - .5) * .5, .42 + .62 * t, t];
+      const t = raw[ALL * 4 + i * 2 + 1] / 255;
+      return [(xy[i * 2] / 65535 - .5) * D.faceRatio, xy[i * 2 + 1] / 65535 - .5, (raw[ALL * 4 + i * 2] / 255 - .5) * .5, .42 + .62 * t, t];
     }, { sway: .38 }),
 
     // Borde de la foto que se deshace hacia afuera
@@ -141,7 +143,7 @@
 
   // Anillo que orbita la cabeza en la portada
   const RING = 5200;
-  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; varying float vt,va;
+  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; uniform vec3 trail[10]; varying float vt,va;
     void main(){
       float a = q.x + T * (.16 + .16 * (1.6 - q.y)), r = q.y * c.z;
       vec3 p = vec3(cos(a) * r, q.z * c.z, sin(a) * r);
@@ -152,6 +154,14 @@
       float f = 3.4 * c.z / (3.4 * c.z - z);
       vec2 S = c.xy + s * f;
       vec2 h = (S - c.xy) / c.z * vec2(1.62, 1.);
+      // El rastro del mouse empuja las partículas; vuelven a su órbita cuando el rastro se apaga
+      vec2 push = vec2(0.); float loose = 0.;
+      for (int i = 0; i < 10; i++) {
+        vec2 d = S - trail[i].xy; float l = length(d) + .001, k = smoothstep(c.z * .5, 0., l) * trail[i].z;
+        push += d / l * k; loose = max(loose, k);
+      }
+      float turn = q.w * 57. + q.x * 9.;
+      S += (push / (1. + .35 * length(push)) * (.35 + .9 * fract(q.w * 91.)) + vec2(cos(turn), sin(turn)) * loose * (.15 + .6 * fract(q.w * 37.))) * c.z * .55;
       va = amt * (z < 0. && dot(h, h) < 1. ? 0. : clamp(.55 + z / c.z * .45, .16, 1.)) * (.6 + .4 * sin(T * 2. + q.w * 40.));
       vt = smoothstep(1.35, .95, q.y);
       gl_Position = va < .01 ? vec4(3.) : vec4(S.x / view.x * 2. - 1., 1. - S.y / view.y * 2., 0., 1.);
@@ -241,9 +251,14 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride, off);
   };
 
+  const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
-    resize,
-    mouse(x, y, on) { mouse.x = x; mouse.y = y; mouse.on = on; if (on) { mouse.nx = x / W - .5; mouse.ny = y / H - .5; } },
+    resize, lite,
+    mouse(x, y, on) {
+      // Deja una marca cada pocos píxeles; cada marca se apaga sola
+      const h = head * 3;
+      if (on && Math.hypot(x - trail[h], y - trail[h + 1]) > 26) { head = (head + 1) % TRAIL; trail.set([x, y, 1], head * 3); }
+      mouse.x = x; mouse.y = y; mouse.on = on; if (on) { mouse.nx = x / W - .5; mouse.ny = y / H - .5; } },
     burst(T) { burstAt = T; },
     prepare(k) { shape(k); },
     shapes: Object.keys(builders),
@@ -252,6 +267,7 @@
     draw(el, T, dt, scroll, still, heroEl, heroAmt) {
       ax += (mouse.nx - ax) * (1 - Math.exp(-dt * 4)); ay += (mouse.ny - ay) * (1 - Math.exp(-dt * 4)); spin += still ? 0 : dt;
       mamt += (mouse.on - mamt) * (1 - Math.exp(-dt * 6));
+      for (let i = 0; i < TRAIL; i++) trail[i * 3 + 2] *= Math.exp(-dt * (i === head && mouse.on ? .5 : 1.5));
       const S = shape(el.dataset.shape);
       if (!to) { to = { S, el }; start = T; }
       let prog = still ? 1 : Math.min(1, (T - start) / length);
@@ -271,7 +287,7 @@
       gl.uniform4fv(p.u("aR"), pa.R); gl.uniform4fv(p.u("aM"), pa.M); gl.uniform4fv(p.u("bR"), pb.R); gl.uniform4fv(p.u("bM"), pb.M);
       gl.uniform2f(p.u("kind"), pa.k, pb.k); gl.uniform2f(p.u("view"), W, H); gl.uniform2f(p.u("mouse"), mouse.x, mouse.y);
       const b = T - burstAt;
-      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), count < N ? dpr * 1.28 : dpr); gl.uniform1f(p.u("shine"), still || pb.k ? 0 : 1);
+      gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr * Math.pow(ALL / count, .3)); gl.uniform1f(p.u("shine"), still || pb.k ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
       gl.drawArrays(gl.POINTS, 0, count);
@@ -281,9 +297,9 @@
       if (heroAmt > .01) {
         const g = ring; gl.useProgram(g.p); attr(g, "q", 4, 16, 0, ringBuf);
         for (const n of ["bP", "aQ", "bQ", "rnd", "aP"]) { const l = main.a(n); if (l >= 0 && l !== g.a("q")) gl.disableVertexAttribArray(l); }
-        gl.uniform2f(g.u("view"), W, H); gl.uniform3f(g.u("c"), face.x, face.y, face.r); gl.uniform1f(g.u("T"), T); gl.uniform1f(g.u("dpr"), dpr);
+        gl.uniform3fv(g.u("trail[0]"), trail); gl.uniform2f(g.u("view"), W, H); gl.uniform3f(g.u("c"), face.x, face.y, face.r); gl.uniform1f(g.u("T"), T); gl.uniform1f(g.u("dpr"), dpr);
         gl.uniform1f(g.u("amt"), heroAmt * (still ? 1 : Math.min(1, T / 2.4))); gl.uniform3fv(g.u("lo"), [.45, .4, 1]); gl.uniform3fv(g.u("hi"), [1, .74, .34]);
-        gl.drawArrays(gl.POINTS, 0, count < N ? RING / 2 : RING);
+        gl.drawArrays(gl.POINTS, 0, lite || count < N ? RING / 2 : RING);
       }
       return face;
     }

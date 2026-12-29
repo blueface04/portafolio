@@ -6,17 +6,25 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 let lang = "es";
 
 /* ---------- Desplazamiento suave ---------- */
-const lenis = window.Lenis && !reduced.matches ? new Lenis({ autoRaf: false, lerp: .11, wheelMultiplier: 1 }) : null;
-const scrollToY = (y, o = {}) => lenis ? lenis.scrollTo(y, { duration: .95, easing: t => 1 - Math.pow(1 - t, 4), ...o }) : scrollTo(0, y);
+// Solo con mouse: en el celular el desplazamiento nativo es el más fluido
+const lenis = window.Lenis && !reduced.matches && matchMedia("(pointer: fine)").matches ? new Lenis({ autoRaf: false, lerp: .11, wheelMultiplier: 1 }) : null;
+const scrollToY = (y, o = {}) => lenis ? lenis.scrollTo(y, { duration: .95, easing: t => 1 - Math.pow(1 - t, 4), ...o }) : scrollTo({ top: y, behavior: reduced.matches ? "auto" : "smooth" });
+
+const touch = matchMedia("(pointer: coarse)").matches;
 
 /* ---------- Medidas: se calculan una vez y no en cada cuadro ---------- */
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
-let vw = 0, vh = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+let vw = 0, vh = 0, ch = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
 const measure = () => {
   const y = scrollY, page = el => el.getBoundingClientRect().top + y;
   const w = document.documentElement.clientWidth, h = innerHeight;
-  if (w !== vw || h !== vh) { vw = w; vh = h; window.swarm?.resize(vw, vh); window.backdrop?.resize(vw, vh); }
+  // En el celular la barra del navegador cambia el alto al deslizar: eso no debe rehacer los lienzos
+  const barOnly = w === vw && touch && Math.abs(h - vh) < 160;
+  if ((w !== vw || h !== vh) && !barOnly) {
+    vw = w; vh = h; ch = $("#swarm").clientHeight || h;
+    window.swarm?.resize(vw, ch); window.backdrop?.resize(vw, ch);
+  }
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
   tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight }));
@@ -51,7 +59,8 @@ const menu = $("#menu"), burger = $(".burger");
 const setMenu = open => {
   menu.classList.toggle("open", open);
   burger.setAttribute("aria-expanded", open);
-  burger.textContent = open ? (lang === "es" ? "Cerrar" : "Close") : (lang === "es" ? "Menú" : "Menu");
+  burger.setAttribute("aria-label", lang === "es" ? (open ? "Cerrar menú" : "Abrir menú") : (open ? "Close menu" : "Open menu"));
+  $("#main").inert = open;
   document.body.style.overflow = open ? "hidden" : "";
 };
 burger.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
@@ -60,7 +69,7 @@ document.addEventListener("click", e => {
   if (!a) return;
   setMenu(false);
   const target = $(a.getAttribute("href"));
-  if (!target || !lenis) return;
+  if (!target) return;
   e.preventDefault();
   history.replaceState(null, "", a.hash);
   scrollToY(Math.min(target.getBoundingClientRect().top + scrollY, maxScroll), { duration: 1.3 });
@@ -102,7 +111,7 @@ const seen = new IntersectionObserver(es => es.forEach(e => {
   e.target.classList.add("in"); seen.unobserve(e.target);
   if (e.target === photo && !reduced.matches) revealPhoto();
 }), { threshold: .35 });
-[...$$(".stretch"), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
+[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
 if (reduced.matches) photoCv.style.display = "none";
 else if (photoImg.complete) drawPhoto(7); else photoImg.addEventListener("load", () => drawPhoto(7), { once: true });
 
@@ -150,13 +159,13 @@ const openService = li => {
 services.forEach(li => $("button", li).addEventListener("click", () => openService(li)));
 
 /* ---------- Un solo ciclo para todo: desplazamiento, página y gráficos ---------- */
-const navLinks = $$("#menu a"), navTargets = navLinks.map(a => $(a.getAttribute("href")));
+const navLinks = $$('#menu > a'), navTargets = navLinks.map(a => $(a.getAttribute("href")));
 let time = 0, last = 0, navNow = -2, mouseX = -999, mouseY = -999, softX = 0, softY = 0;
 addEventListener("pointermove", e => { if (e.pointerType !== "touch") { mouseX = e.clientX; mouseY = e.clientY; window.swarm?.mouse(mouseX, mouseY, 1); } }, { passive: true });
 document.documentElement.addEventListener("pointerleave", () => window.swarm?.mouse(mouseX, mouseY, 0));
 
 const updatePage = y => {
-  screens.forEach(s => {
+  if (!touch) screens.forEach(s => {
     const p = reduced.matches ? 1 : clamp((vh * 1.02 - (s.top - y)) / (vh * .8)), q = 1 - p;
     if (p === s.last) return;
     s.last = p;
@@ -181,7 +190,7 @@ let quality = 0, slow = 0, warm = 0;
 const watch = ms => {
   if (++warm < 40 || quality > 1 || ms > 200) return;
   slow = ms > 21 ? slow + 1 : Math.max(0, slow - .5);
-  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); window.backdrop?.setScale([.5, .34, .22][quality]); }
+  if (slow > 24) { quality++; slow = 0; warm = 0; window.swarm?.setQuality(quality); window.backdrop?.setScale(touch ? .2 : [.5, .34, .22][quality]); }
 };
 
 let lastY = -1;
@@ -191,6 +200,7 @@ const frame = now => {
   const still = reduced.matches;
   if (!still) time += dt;
   lenis?.raf(now); settle(now);
+  if (touch && menu.classList.contains("open")) return; // el menú tapa todo: no hay nada que dibujar
   const y = scrollY, mid = y + vh / 2;
   if (!window.swarm) { if (y !== lastY) { updatePage(y); lastY = y; } return; }
   watch(ms);
@@ -207,9 +217,9 @@ const frame = now => {
   if (window.backdrop) {
     let i = 0;
     while (i < tops.length - 1 && tops[i + 1].top <= y) i++;
-    const n = tops[Math.min(i + 1, tops.length - 1)], edge = i < tops.length - 1 ? n.top - y : vh * 3;
+    const n = tops[Math.min(i + 1, tops.length - 1)], edge = i < tops.length - 1 ? n.top - y : ch * 3;
     softX += (mouseX - softX) * .05; softY += (mouseY - softY) * .05;
-    window.backdrop.draw({ t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge > vh ? vh * 3 : edge, face, mx: softX, my: softY, top: tops[i].el.dataset.bg, bottom: n.el.dataset.bg });
+    window.backdrop.draw({ t: time + 8, hero: heroAmt * heroAmt * (3 - 2 * heroAmt), scroll: y, edge: edge > ch ? ch * 3 : edge, face, mx: softX, my: softY, top: tops[i].el.dataset.bg, bottom: n.el.dataset.bg });
   }
   if (y !== lastY) { updatePage(y); lastY = y; }
 };
@@ -243,7 +253,7 @@ setLang(saved === "en" ? "en" : "es");
 const remeasure = () => { measure(); skillsRun = skills.offsetHeight - vh; lastY = -1; };
 remeasure();
 new ResizeObserver(remeasure).observe(document.body);
-addEventListener("resize", remeasure);
+addEventListener("resize", () => { if (!touch || document.documentElement.clientWidth !== vw) remeasure(); });
 document.fonts?.ready.then(remeasure);
 requestAnimationFrame(t => { last = t; frame(t); });
 // Las figuras y capturas se preparan en ratos libres para que no frenen al llegar a ellas
@@ -251,5 +261,5 @@ addEventListener("load", () => {
   const idle = window.requestIdleCallback || (f => setTimeout(f, 60));
   const jobs = [...(window.swarm?.shapes || []).map(k => () => window.swarm?.prepare(k)), ...$$(".screens img").map(i => () => { i.loading = "eager"; i.decode?.().catch(() => {}); })];
   const run = () => { const j = jobs.shift(); if (j) { j(); idle(run); } };
-  setTimeout(() => idle(run), 1200);
+  setTimeout(() => idle(run), touch ? 100 : 1200);
 });

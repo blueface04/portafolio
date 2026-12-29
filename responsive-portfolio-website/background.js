@@ -74,7 +74,7 @@
     cobalt: rgb("#1c30d6", "#2438ea", "#3a50fb", "#101440"),
     amber: rgb("#ffb02e", "#ffbd4d", "#ffd07a", "#0a1408")
   };
-  let scale = .5, W = 0, H = 0;
+  let scale = matchMedia("(pointer: coarse)").matches ? .26 : .5, W = 0, H = 0;
   const resize = (w, h) => {
     W = w; H = h;
     canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
