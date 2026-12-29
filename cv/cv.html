@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<!-- Fuente del CV. Para regenerar el PDF: abrir en Chrome e imprimir en tamaño carta, sin márgenes y con gráficos de fondo. -->
+
+<head>
+  <meta charset="UTF-8" />
+  <title>CV Josué Ramírez, programador web</title>
+  <meta name="author" content="Josué Ramírez" />
+  <style>
+    @font-face { font-family: "Anybody"; src: url("../responsive-portfolio-website/fonts/anybody-latin-wdth-normal.woff2"); font-weight: 100 900; font-stretch: 50% 150%; }
+    @font-face { font-family: "Hanken Grotesk"; src: url("../responsive-portfolio-website/fonts/hanken-grotesk-latin-wght-normal.woff2"); font-weight: 100 900; }
+    @page { size: 8.5in 11in; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 8.5in; height: 11in; font: 400 9.6pt/1.42 "Hanken Grotesk", sans-serif; color: #1b2147; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    a { color: inherit; text-decoration: none; }
+    ul { list-style: none; }
+
+    header { background: #070b2e; color: #dfe5ff; height: 1.95in; padding: 0 .6in; display: flex; align-items: center; gap: .36in; }
+    header img { width: 1.3in; height: 1.3in; border-radius: 50%; object-fit: cover; object-position: 50% 82%; }
+    h1 { font: 800 25pt/1 "Anybody"; font-stretch: 130%; color: #fff; }
+    header p { font-size: 12.5pt; color: #ffb02e; font-weight: 600; margin: 5pt 0 9pt; }
+    .contact { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 2pt 26pt; font-size: 9.4pt; }
+
+    main { display: grid; grid-template-columns: 1fr 2.2in; gap: .42in; padding: .36in .6in 0; }
+    h2 { font: 750 12.5pt/1.1 "Anybody"; font-stretch: 115%; color: #2036e6; margin-bottom: 7pt; }
+    section { margin-bottom: 17pt; }
+    h3 { font-size: 10.8pt; font-weight: 750; color: #070b2e; }
+    article { margin-bottom: 11pt; }
+    article .url { color: #2036e6; font-weight: 600; font-size: 9.2pt; }
+    article li { padding-left: 11pt; margin-top: 1.5pt; }
+    article li::before { content: ""; display: inline-block; width: 4.5pt; height: 4.5pt; border-radius: 50%; background: #ffb02e; margin: 0 6.5pt 1.5pt -11pt; }
+    aside li { margin-bottom: 7pt; }
+    aside b { display: block; font-weight: 700; color: #070b2e; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <img src="../responsive-portfolio-website/Images/perfil.jpg" alt="Josué Ramírez" />
+    <div>
+      <h1>Josué Ramírez</h1>
+      <p>Programador web</p>
+      <div class="contact">
+        <a href="mailto:natanielramirez125@gmail.com">natanielramirez125@gmail.com</a>
+        <span>Villa Mella, Santo Domingo Norte</span>
+        <span>(809) 961-6926 / (809) 521-5082</span>
+        <a href="https://github.com/blueface04">github.com/blueface04</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div>
+      <section>
+        <h2>Perfil</h2>
+        <p>Estudiante de informática y programador web. He creado y publicado tres aplicaciones con React, TypeScript y Supabase: una de finanzas personales y dos tiendas en línea con panel de administración. Busco una oportunidad para desarrollar mis habilidades y aportar al éxito de un equipo.</p>
+      </section>
+
+      <section>
+        <h2>Proyectos</h2>
+        <article>
+          <h3>FinanControl, finanzas personales</h3>
+          <a class="url" href="https://www.financontrol.site/">financontrol.site</a>
+          <ul>
+            <li>Registro de ingresos y gastos en pesos, dólares y euros, con presupuestos mensuales y metas de ahorro.</li>
+            <li>Gráficos, importación desde Excel o CSV y reportes en Excel y PDF.</li>
+            <li>Consola de administración que solo muestra cifras agregadas, nunca los movimientos de un usuario.</li>
+            <li>Pruebas automáticas con Vitest e integración continua con GitHub Actions.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>D’Nuñez, tienda de perfumes</h3>
+          <a class="url" href="https://dnunez.vercel.app/">dnunez.vercel.app</a>
+          <ul>
+            <li>Catálogo con búsqueda y filtros, carrito, favoritos y pedidos que se confirman por WhatsApp.</li>
+            <li>Seguimiento del estado de cada pedido con su número y teléfono.</li>
+            <li>Panel con productos, inventario, clientes y pedidos en tiempo real.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>El Closet de Dani, ropa para mujer</h3>
+          <a class="url" href="https://el-closet-de-dani.el-closet-de-dani.workers.dev/">el-closet-de-dani.el-closet-de-dani.workers.dev</a>
+          <ul>
+            <li>Catálogo donde las clientas guardan favoritos y reservan varias prendas a la vez.</li>
+            <li>Chat entre la clienta y la tienda para coordinar la entrega.</li>
+            <li>Panel de productos, reservaciones, ventas y roles de usuario.</li>
+          </ul>
+        </article>
+      </section>
+
+      <section>
+        <h2>Portafolio</h2>
+        <p><a href="https://blueface04.github.io/portafolio/responsive-portfolio-website/">blueface04.github.io/portafolio/responsive-portfolio-website</a></p>
+      </section>
+    </div>
+
+    <aside>
+      <section>
+        <h2>Habilidades</h2>
+        <ul>
+          <li><b>Lenguajes</b>JavaScript, TypeScript, Python, SQL</li>
+          <li><b>Interfaces</b>React, HTML, CSS, Vite</li>
+          <li><b>Datos y servidor</b>Supabase, PostgreSQL</li>
+          <li><b>Herramientas</b>GitHub, Visual Studio Code</li>
+          <li><b>Personales</b>Análisis lógico, trabajo en equipo, trabajo bajo presión</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Formación</h2>
+        <ul>
+          <li><b>Desarrollo de software</b>Semillero Digital Intro, 2024 a 2025</li>
+          <li><b>Ciberseguridad</b>SECOM</li>
+          <li><b>Paquete de Office</b>SECOM</li>
+          <li><b>Bachiller</b>Liceo Román Baldorioty de Castro</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Idiomas</h2>
+        <ul>
+          <li><b>Español</b>Nativo</li>
+          <li><b>Inglés</b>Básico</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Referencias</h2>
+        <ul>
+          <li><b>Lic. Tanya Santana</b>Coordinadora, Semillero Digital</li>
+          <li><b>Lic. Diego Contreras</b>Profesor de Programación</li>
+        </ul>
+        <p>Contactos a solicitud.</p>
+      </section>
+    </aside>
+  </main>
+</body>
+
+</html>
