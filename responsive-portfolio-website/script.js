@@ -29,17 +29,48 @@ const placeSkies = now => tops.forEach((t, i) => {
   if (!s) {
     const box = document.createElement("div"), layers = [0, 1].map(() => document.createElement("canvas"));
     box.className = "sky" + (t.el === hero ? " hero-sky" : "");
-    if (i) box.style.clipPath = `polygon(${Array.from({ length: 41 }, (_, n) => `${n * 2.5}% ${(WAVE + 12 * Math.sin(n * .225 + i * 2) + 6 * Math.sin(n * .425 + i)).toFixed(1)}px`).join()},100% 100%,0 100%)`;
+    const wave = `polygon(${Array.from({ length: 41 }, (_, n) => `${n * 2.5}% ${(WAVE + 12 * Math.sin(n * .225 + i * 2) + 6 * Math.sin(n * .425 + i)).toFixed(1)}px`).join()},100% 100%,0 100%)`;
     box.append(...layers); canvas.before(box); live.observe(box);
-    s = skies[i] = { box, layers, w: 0, h: 0 };
+    s = skies[i] = { box, layers, wave, w: 0, h: 0 };
   }
   const top = t.top - WAVE, h = t.h + WAVE * 2;
+  if (i) s.box.style.clipPath = small.matches ? `inset(${WAVE}px 0 0)` : s.wave;
   s.box.style.top = top + "px"; s.box.style.height = h + "px";
   if (s.w === vw && Math.abs(s.h - h) < h * (touch ? .12 : .02)) return;
   // Al cambiar el tamaño de la ventana se pinta una sola vez, cuando termina
   if (s.w && !touch && !now) { clearTimeout(skyTimer); skyTimer = setTimeout(() => placeSkies(true), 160); return; }
   s.w = vw; s.h = h;
   s.layers.forEach((cv, k) => window.swarm.paint(cv, { w: vw, h, top, unit: ch / 2, bg: t.el.dataset.bg, hero: t.el === hero ? 1 : 0, t: 9 + k * 3.2 }, heroFace));
+});
+
+/* ---------- Cremallera (celular): cada letra del título es una columna que encaja entre dos secciones ---------- */
+const small = matchMedia("(max-width: 860px)");
+const zips = sections.filter(s => s !== hero).map(s => {
+  const el = document.createElement("div");
+  el.className = "zip"; el.setAttribute("aria-hidden", "true");
+  s.prepend(el);
+  return { s, el, title: $("h2", s), text: "", w: 0 };
+});
+const placeZips = w => zips.forEach(z => {
+  const text = z.title.textContent;
+  if (!small.matches || (z.text === text && z.w === w)) return;
+  if (z.text !== text) {
+    z.el.replaceChildren(...[...text].map((c, i) => {
+      const b = document.createElement("b"), l = document.createElement("span");
+      l.textContent = c === " " ? "\u00a0" : c;
+      b.style.setProperty("--i", i);
+      b.style.setProperty("--n", i / text.length);
+      b.append(l);
+      return b;
+    }));
+  }
+  z.text = text; z.w = w;
+  // La palabra llena el ancho de la pantalla, sea corta o larga
+  z.el.style.setProperty("--fs", "100px");
+  const sum = [...z.el.children].reduce((n, b) => n + b.firstChild.getBoundingClientRect().width, 0);
+  const fs = Math.min(100 * w * .93 / sum, 210);
+  z.el.style.setProperty("--fs", fs.toFixed(1) + "px");
+  z.s.style.setProperty("--zip", Math.round(fs * .92 + 34) + "px");
 });
 
 const measure = () => {
@@ -51,6 +82,7 @@ const measure = () => {
     vw = w; vh = h; ch = canvas.clientHeight || h;
     window.swarm?.resize(vw, ch);
   }
+  placeZips(w);
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;
   tops = sections.map(s => ({ el: s, top: page(s), h: s.offsetHeight }));
@@ -99,7 +131,8 @@ document.addEventListener("click", e => {
   if (!target) return;
   e.preventDefault();
   history.replaceState(null, "", a.hash);
-  scrollToY(Math.min(target.getBoundingClientRect().top + scrollY, maxScroll), { duration: 1.3 });
+  const under = small.matches && target.dataset.bg && target !== hero ? bar.offsetHeight : 0; // la palabra queda justo bajo la barra
+  scrollToY(Math.min(target.getBoundingClientRect().top + scrollY - under, maxScroll), { duration: 1.3 });
   if (a.classList.contains("skip")) { target.tabIndex = -1; target.focus({ preventScroll: true }); }
 });
 addEventListener("keydown", e => { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); burger.focus(); } });
@@ -138,7 +171,7 @@ const seen = new IntersectionObserver(es => es.forEach(e => {
   e.target.classList.add("in"); seen.unobserve(e.target);
   if (e.target === photo && !reduced.matches) revealPhoto();
 }), { threshold: .35 });
-[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...$$(".path li")].forEach(el => seen.observe(el));
+[...$$(".stretch"), ...(touch ? $$(".screens") : []), statement, photo, ...zips.map(z => z.el), ...$$(".path li")].forEach(el => seen.observe(el));
 if (reduced.matches) photoCv.style.display = "none";
 else if (photoImg.complete) drawPhoto(7); else photoImg.addEventListener("load", () => drawPhoto(7), { once: true });
 
