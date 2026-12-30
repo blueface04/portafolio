@@ -18,7 +18,7 @@ const small = window.small; // diseño de celular: pantallas angostas y iPad
 const sections = $$("[data-bg]"), anchors = $$("[data-shape]"), skills = $(".skills"), stage = $(".stage"), hero = $(".hero"), heroFace = $(".hero-face");
 const screens = $$(".project").map(p => ({ box: $(".screens", p), wide: $(".wide", p), phone: $(".phone", p), last: -1 }));
 const canvas = $("#swarm");
-let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, tops = [], marks = [], stops = [], maxScroll = 0;
+let vw = 0, vh = 0, ch = 0, anchor = 0, sticky = false, sharp = false, tops = [], marks = [], stops = [], maxScroll = 0;
 
 /* ---------- Fondo en Safari: una imagen por sección, con borde de ola ---------- */
 const WAVE = 20;
@@ -83,9 +83,10 @@ const measure = () => {
   const w = document.documentElement.clientWidth, h = innerHeight;
   // En el celular la barra del navegador cambia el alto al deslizar: eso no debe rehacer los lienzos
   const barOnly = w === vw && touch && Math.abs(h - vh) < 160;
-  if ((w !== vw || h !== vh) && !barOnly) {
+  if (((w !== vw || h !== vh) && !barOnly) || sharp !== (os() && app === HOME)) {
+    sharp = os() && app === HOME;
     vw = w; vh = h; ch = canvas.clientHeight || h;
-    window.swarm?.resize(vw, ch);
+    window.swarm?.resize(vw, ch, sharp);
   }
   sticky = getComputedStyle(stage).position === "sticky";
   maxScroll = document.documentElement.scrollHeight - vh;

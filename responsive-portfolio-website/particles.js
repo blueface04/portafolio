@@ -13,7 +13,7 @@
   const light = Uint8Array.from(atob(D.face), c => c.charCodeAt(0)), mw = D.faceW, mh = light.length / mw, ratio = D.faceRatio;
   const facePoints = [];
   const inside = light.reduce((n, v) => n + (v > 0), 0) / light.length;
-  const step = Math.sqrt(ratio * inside / ((lite ? 12500 : 17000) * .88));
+  const step = Math.sqrt(ratio * inside / ((lite ? 27000 : 36000) * .88));
   for (let y = step / 2, row = 0; y < 1; y += step * .88, row++) for (let x = step / 2 + (row % 2) * step / 2; x < ratio; x += step) {
     const u = x / ratio, fx = Math.min(mw - 1.01, Math.max(0, u * mw - .5)), fy = Math.min(mh - 1.01, Math.max(0, y * mh - .5)), a = fx | 0, b = fy | 0, k = b * mw + a;
     if (!light[(y * mh | 0) * mw + (u * mw | 0)]) continue;
@@ -22,13 +22,15 @@
     const t = ((q(k) * (1 - px) + q(k + 1) * px) * (1 - py) + (q(k + mw) * (1 - px) + q(k + mw + 1) * px) * py - 1) / 254;
     const X = u * 1066 - 545, Y = y * 1168 - 478; // volumen de la cabeza y la nariz
     const z = Math.min(1.2, Math.sqrt(Math.max(0, 1 - (X / 430) ** 2 - (Y / 690) ** 2)) + .16 * Math.exp(-(((X + 10) / 68) ** 2) - ((Y - 30) / 105) ** 2)) / 1.2;
-    facePoints.push([x - ratio / 2, y - .5, (z - .5) * .5, .42 + .68 * Math.pow(Math.max(0, t), .8), Math.max(0, t)]);
+    facePoints.push([x - ratio / 2, y - .5, (z - .5) * .5, .4 + .66 * Math.pow(Math.max(0, t), .7), Math.max(0, t)]);
   }
   for (let i = facePoints.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [facePoints[i], facePoints[j]] = [facePoints[j], facePoints[i]]; }
-  const N = facePoints.length;
+  // La cara usa todos los puntos; las demás figuras, solo los primeros
+  const N = facePoints.length, FEW = Math.min(N, lite ? 12500 : 17000);
   const make = (w, h, dot, fill, opt = {}) => {
     const p = new Float32Array(N * 5);
-    for (let i = 0; i < N; i++) p.set(fill(i), i * 5);
+    for (let i = 0, few = opt.alive ? N : FEW; i < few; i++) p.set(fill(i), i * 5);
+    if (!opt.alive) for (let i = FEW; i < N; i += FEW) p.copyWithin(i * 5, 0, Math.min(FEW, N - i) * 5);
     return { w, h, dot, p, sway: 0, ...opt }; // sin balanceo: las figuras se quedan en su lugar
   };
   const R = Math.random;
@@ -113,13 +115,13 @@
     const cache = {};
     return { p, u: n => cache[n] !== undefined ? cache[n] : (cache[n] = gl.getUniformLocation(p, n)), a: n => gl.getAttribLocation(p, n) };
   };
-  const FS = `precision mediump float;uniform vec3 lo,hi;varying float vt,va,vh;
-    void main(){float r=length(gl_PointCoord-.5);float k=(1.-smoothstep(.34,.5,r))*va;gl_FragColor=vec4(mix(mix(lo,hi,vt),vec3(1.,.95,.84),vh)*k,k);}`;
+  const FS = `precision mediump float;uniform vec3 lo,hi;varying float vt,va,vh,vw;
+    void main(){float r=length(gl_PointCoord-.5);float k=(1.-smoothstep(.34,.5,r))*va;vec3 c=mix(mix(lo,hi,vt),vec3(.86,.44,.26),vw);gl_FragColor=vec4(mix(c,vec3(1.,.95,.84),vh)*k,k);}`;
 
   const main = program(`precision highp float;
     attribute vec3 aP,bP; attribute vec2 aQ,bQ; attribute vec4 rnd;
     uniform vec4 aR,bR,aM,bM; uniform vec2 kind,view,mouse,alive,drift; uniform float T,prog,burst,dpr,shine,mamt;
-    varying float vt,va,vh;
+    varying float vt,va,vh,vw;
     // Devuelve x, y, tamaño y tono en píxeles de pantalla
     vec4 place(vec3 p, vec2 q, vec4 R, vec4 M, float k){
       if (k > 1.5) return vec4(p.xy + R.xy, q);
@@ -139,16 +141,17 @@
       float e = clamp(prog * 1.55 - rnd.x * .55, 0., 1.);
       e = e * e * e * (e * (e * 6. - 15.) + 10.);
       vec4 S = mix(A, B, e);
+      float portrait = mix(alive.x, alive.y, e), calmly = 1. - .8 * portrait; // la cara apenas tiembla, para que se lean los ojos y la boca
       float mid = e * (1. - e) * 4.;
       vec2 dir = vec2(cos(rnd.w * 6.283), sin(rnd.w * 6.283));
       S.xy += mid * (dir * (30. + 130. * rnd.y) + vec2(sin(S.y * .012 + rnd.z * 3.), cos(S.x * .012)) * 40.);
-      S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * (.35 + .5 * rnd.z) * mix(alive.x, alive.y, e);
+      S.xy += vec2(sin(T * 1.3 + rnd.x * 6.283), cos(T * 1.1 + rnd.y * 6.283)) * .28 * portrait;
       // Celular: cada partícula ronda su sitio, una onda recorre la figura y algunas saltan como chispas
       float w = mix(drift.x, drift.y, e);
       if (w > 0.) {
-        S.xy += w * vec2(sin(T * (.9 + rnd.y) + rnd.x * 6.283), cos(T * (.8 + rnd.x) + rnd.y * 6.283)) * (.8 + 2.4 * rnd.z * rnd.z);
-        S.xy += w * vec2(cos(S.y * .035 - T * 1.7), sin(S.x * .035 + T * 1.9)) * 2.2;
-        float life = fract(T * (.16 + .2 * rnd.z) + rnd.x), spark = step(1. - .16 * w, rnd.y);
+        S.xy += w * vec2(sin(T * (.9 + rnd.y) + rnd.x * 6.283), cos(T * (.8 + rnd.x) + rnd.y * 6.283)) * (.8 + 2.4 * rnd.z * rnd.z) * calmly;
+        S.xy += w * vec2(cos(S.y * .035 - T * 1.7), sin(S.x * .035 + T * 1.9)) * 2.2 * calmly;
+        float life = fract(T * (.16 + .2 * rnd.z) + rnd.x), spark = step(1. - .16 * w * (1. - .55 * portrait), rnd.y);
         S.xy += spark * (dir * 46. + vec2(sin(T * 1.5 + rnd.w * 20.) * 10., -34.)) * pow(life, 1.5);
         S.z *= mix(1., 1.25 * (1. - life) * smoothstep(0., .08, life), spark);
       }
@@ -159,16 +162,16 @@
       float g = exp(-pow(((S.x - bR.x) / bR.z + (S.y - bR.y) / bR.w * .35 - band + .5) * 9., 2.)) * shine * e;
       gl_Position = vec4(S.x / view.x * 2. - 1., 1. - S.y / view.y * 2., 0., 1.);
       gl_PointSize = max(S.z * (1. + .55 * g) * dpr, 1.);
-      float portrait = mix(alive.x, alive.y, e); // en el retrato, la sombra es más tenue y la luz casi blanca
-      vt = clamp(S.w + g * mix(.45, .15, portrait), 0., 1.); vt = mix(vt, smoothstep(.12, .72, vt), portrait);
-      va = mix(1., .72 + .28 * smoothstep(0., .5, S.w), portrait); vh = portrait * smoothstep(.72, 1., S.w) * .6;
+      vt = clamp(S.w + g * mix(.45, .15, portrait), 0., 1.); vw = portrait * smoothstep(.1, .3, vt) * (1. - smoothstep(.38, .8, vt)) * .85; // sombra azul, medio tono cobrizo, luz dorada
+      vt = mix(vt, smoothstep(.1, .62, vt), portrait);
+      va = mix(1., .72 + .28 * smoothstep(0., .5, S.w), portrait); vh = portrait * smoothstep(.7, 1., S.w) * .75;
     }`, FS);
 
   // Anillo que orbita la cabeza en la portada
   const RING = 5200;
-  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; uniform vec3 trail[10]; varying float vt,va,vh;
+  const ring = program(`precision highp float; attribute vec4 q; uniform vec2 view; uniform vec3 c; uniform float T,dpr,amt; uniform vec3 trail[10]; varying float vt,va,vh,vw;
     void main(){
-      vh = 0.;
+      vh = vw = 0.;
       float a = q.x + T * (.16 + .16 * (1.6 - q.y)), r = q.y * c.z;
       vec3 p = vec3(cos(a) * r, q.z * c.z, sin(a) * r);
       float tl = .3, ro = -.3 + sin(T * .2) * .06;
@@ -206,9 +209,9 @@
   };
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-  let W = 1, H = 1, dpr = 1, maxDpr = 1.5;
+  let W = 1, H = 1, dpr = 1, level = 0, fine = false;
   const resize = (w, h) => {
-    W = w; H = h; dpr = Math.min(devicePixelRatio || 1, maxDpr);
+    W = w; H = h; dpr = Math.min(devicePixelRatio || 1, (fine ? [2.6, 2, 1.5] : [1.5, 1, 1])[level]);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
   };
@@ -239,7 +242,7 @@
     const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3) + turn;
     return o.pose = {
       R: [r.left + r.width / 2, r.top + M + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
-      M: [Math.cos(ang), Math.sin(ang), S.tilt || ay * S.sway, S.fixedDot || Math.max(1.6, S.dot * fit * 1.02)],
+      M: [Math.cos(ang), Math.sin(ang), S.tilt || ay * S.sway, S.fixedDot || Math.max(S.alive ? .7 : 1.6, S.dot * fit * (S.alive ? 1.08 : 1.02))],
       k: S.frame ? 1 : 0
     };
   };
@@ -289,7 +292,8 @@
   const drift = S => !lively || S.frame || S.snapshot || S === dust ? 0 : S.alive ? .4 : 1;
   const TRAIL = 10, trail = new Float32Array(TRAIL * 3); let head = 0;
   window.swarm = {
-    resize(w, h) { resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
+    // sharp: el inicio del celular ocupa una sola pantalla, así que la cara puede ir a más resolución
+    resize(w, h, sharp) { fine = !!sharp; resize(w, h); lastKey = ""; if (!calm) backdrop.resize(w, h); }, lite,
     // ¿Hay partículas viajando? Entonces el lienzo debe cubrir toda la pantalla
     get busy() { return moving; },
     paint(cv, o, heroEl) {
@@ -306,7 +310,7 @@
     prepare(k) { shape(k); },
     halo(el) { const h = el.getBoundingClientRect(); return halo(h, h.top); },
     shapes: Object.keys(builders),
-    setQuality(q) { maxDpr = [1.5, 1, 1][q]; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
+    setQuality(q) { level = q; resize(W, H); lastKey = ""; if (!calm) backdrop.setScale((lite ? [.42, .3, .2] : [.5, .34, .22])[q]); },
     // scroll = punto de la página donde empieza el lienzo; margin = lo que falta de ahí a la pantalla
     draw(el, T, dt, scroll, margin, still, heroEl, heroAmt, bg, alive) {
       M = margin; lively = alive && !still; resting = still;
@@ -347,7 +351,8 @@
       gl.uniform1f(p.u("T"), T); gl.uniform1f(p.u("prog"), prog); gl.uniform1f(p.u("dpr"), dpr); gl.uniform1f(p.u("shine"), still || pb.k || !lively && (lite || calm) ? 0 : 1);
       gl.uniform1f(p.u("burst"), still || b > 3 ? 0 : b * Math.exp(-b * 4.5) * 9); gl.uniform1f(p.u("mamt"), still ? 0 : mamt);
       gl.uniform3fv(p.u("lo"), lo); gl.uniform3fv(p.u("hi"), hi);
-      gl.drawArrays(gl.POINTS, 0, N);
+      const rest = Math.max(from.S.alive || from.S.snapshot || from.S === dust && to.S.alive ? 1 - ss(.2, .95, prog) : 0, to.S.alive ? 1 : 0);
+      gl.drawArrays(gl.POINTS, 0, Math.round(FEW + (N - FEW) * rest));
 
       if (heroAmt > .01) {
         const g = ring; gl.useProgram(g.p); attr(g, "q", 4, 16, 0, ringBuf);

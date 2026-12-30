@@ -55,6 +55,7 @@ main { position: relative; z-index: 2; }
    código: así no se traba al deslizar. El lienzo de partículas también se queda quieto en la página */
 .calm .gfx { position: absolute; bottom: 0; height: auto; }
 .calm #swarm { height: 200vh; height: 200lvh; z-index: 1; will-change: transform; }
+.calm[data-app="inicio"] #swarm { height: 100vh; height: 100lvh; } /* el inicio es una sola pantalla */
 .calm.no-swarm #swarm { display: none; }
 .sky[hidden], .flowing .sky, html:not(.flowing) .flow { display: none; }
 .flow { position: fixed; top: 0; left: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
