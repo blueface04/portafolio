@@ -238,8 +238,8 @@
     if (!r.width) return o.pose || { R: [W / 2, H / 2, 1, 1], M: [1, 0, 0, 1.6], k: 0 };
     const fit = Math.min(r.width / S.w, r.height / S.h);
     // En el celular las figuras giran un poco sobre sí mismas; el proyector, por completo y en todos los equipos
-    const turn = S.tilt ? (resting ? 0 : T * .35) : !lively ? 0 : S.alive ? Math.sin(T * .8) * .2 : S.stretch || S.w !== S.h ? 0 : Math.sin(T * .9) * .42;
-    const ang = S.sway * (ax * 2 + Math.sin(T / 2.6) * .3) + turn;
+    const turn = S.tilt ? (resting ? 0 : T * .35) : !lively ? 0 : S.stretch || S.w !== S.h ? 0 : Math.sin(T * .9) * .42;
+    const ang = S.alive && lively ? 0 : S.sway * (ax * 2 + Math.sin(T / 2.6) * .3) + turn; // en el celular la cara mira siempre de frente
     return o.pose = {
       R: [r.left + r.width / 2, r.top + M + r.height / 2, S.stretch ? r.width : fit, S.stretch ? r.height : fit],
       M: [Math.cos(ang), Math.sin(ang), S.tilt || ay * S.sway, S.fixedDot || Math.max(S.alive ? .7 : 1.6, S.dot * fit * (S.alive ? 1.08 : 1.02))],
