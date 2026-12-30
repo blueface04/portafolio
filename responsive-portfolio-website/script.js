@@ -146,22 +146,52 @@ const glyphs = {
   formacion: "M50 24l38 18l-38 18l-38-18zM28 51v19l22 9l22-9V51M88 42v24",
   contacto: "M18 24h64v42H46L30 82V66H18z"
 };
+const ICON = 192, DOTS = 780, INKS = ["rgba(255,205,130,.72)", "#ffd592", "#fff"];
 const icons = {};
-const drawIcon = (cv, id) => {
-  if (!icons[id]) {
-    const s = document.createElement("canvas"), out = document.createElement("canvas"), g = s.getContext("2d", { willReadFrequently: true });
-    s.width = s.height = 100; out.width = out.height = 216;
-    g.lineWidth = 7; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D(glyphs[id]));
-    const px = g.getImageData(0, 0, 100, 100).data, hit = [], c = out.getContext("2d"), r = Math.random;
-    for (let i = 0; i < 1e4; i++) if (px[i * 4 + 3] > 128) hit.push(i);
-    for (let n = 0; n < 1500; n++) {
-      const i = hit[r() * hit.length | 0], far = n % 9 ? 0 : 9;
-      c.fillStyle = r() < .72 ? "#ffd592" : "#fff"; c.globalAlpha = .6 + r() * .4;
-      c.beginPath(); c.arc(18 + (i % 100 + r() + (r() - .5) * far) * 1.8, 18 + ((i / 100 | 0) + r() + (r() - .5) * far) * 1.8, .9 + r() * 1.4, 0, 7); c.fill();
-    }
-    icons[id] = out;
+// Cada punto guarda su sitio (x, y), su tamaño y su propio ritmo; van ordenados por color
+const iconDots = id => {
+  if (icons[id]) return icons[id];
+  const s = document.createElement("canvas"), g = s.getContext("2d", { willReadFrequently: true }), r = Math.random;
+  s.width = s.height = 100;
+  g.lineWidth = 7; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D(glyphs[id]));
+  const px = g.getImageData(0, 0, 100, 100).data, hit = [], p = new Float32Array(DOTS * 5);
+  for (let i = 0; i < 1e4; i++) if (px[i * 4 + 3] > 128) hit.push(i);
+  for (let n = 0; n < DOTS; n++) {
+    const i = hit[r() * hit.length | 0];
+    p.set([16 + (i % 100 + r()) * 1.6, 16 + ((i / 100 | 0) + r()) * 1.6, 1.7 + r() * 1.9, r() * 6.283, r()], n * 5);
   }
-  cv.width = cv.height = 216; cv.getContext("2d").drawImage(icons[id], 0, 0);
+  return icons[id] = p;
+};
+const drawIcon = (cv, id, t = 0) => {
+  const p = iconDots(id), c = cv.pen || (cv.pen = cv.getContext("2d")), shine = (t * .16 % 1) * 420 - 110;
+  if (cv.width !== ICON) cv.width = cv.height = ICON; else c.clearRect(0, 0, ICON, ICON);
+  for (let k = 0, n = 0; k < 3; k++) {
+    c.fillStyle = INKS[k];
+    for (const end = DOTS * [.34, .74, 1][k] | 0; n < end; n++) {
+      const j = n * 5, a = p[j + 3], q = p[j + 4];
+      let x = p[j], y = p[j + 1], s = p[j + 2];
+      const glow = Math.abs(x + y * .35 - shine);
+      x += Math.sin(t * (1 + q) + a) * (.8 + 1.8 * q * q) + Math.cos(y * .05 - t * 1.8) * 1.5;
+      y += Math.cos(t * (1.1 + q) + a * 1.7) * (.8 + 1.8 * q * q) + Math.sin(x * .05 + t * 2) * 1.5;
+      if (n % 8 === 0) { // chispas: se desprenden, suben y se apagan
+        const life = (t * (.2 + .22 * q) + a) % 1, far = life * Math.sqrt(life);
+        x += (Math.cos(a) * 20 + Math.sin(t * 1.6 + a) * 5) * far; y += (Math.sin(a) * 14 - 20) * far;
+        s *= 1.25 * (1 - life);
+      }
+      if (glow < 26) s *= 1.5 - glow / 52;
+      c.fillRect(x - s / 2, y - s / 2, s, s);
+    }
+  }
+};
+// Solo se mueven los que se ven, por turnos: la mitad en un cuadro y la otra mitad en el siguiente
+let iconAt = 0, iconTurn = 0;
+const liveIcons = now => {
+  if (now - iconAt < [15, 24, 40][quality]) return;
+  iconAt = now; iconTurn ^= 1;
+  if (app === HOME) return appLinks.forEach((a, i) => { if (i % 2 === iconTurn) drawIcon(a.pic || (a.pic = $("canvas", a)), ids[i], time); });
+  if (iconTurn) return drawIcon(hereIcon, app, time);
+  const n = nexts[ids.indexOf(app)], pic = n.to !== HOME && $("canvas", n.a);
+  if (pic && pic.getBoundingClientRect().top < vh) drawIcon(pic, n.to, time);
 };
 
 const root = document.documentElement, here = $(".here"), hereIcon = $(".here-icon"), nexts = [];
@@ -196,7 +226,7 @@ const nameApps = () => {
 const show = id => {
   app = root.dataset.app = id;
   if (viewer.open) viewer.close();
-  if (id !== HOME) { drawIcon(hereIcon, id); here.textContent = nameOf(id); }
+  if (id !== HOME) { drawIcon(hereIcon, id, time); here.textContent = nameOf(id); }
   scrollTo({ top: 0, behavior: "instant" });
   flowAt = 0;
   remeasure();
@@ -213,7 +243,7 @@ const turn = async id => {
   const small = el => { const r = el.getBoundingClientRect(); return `translate(${r.left + r.width / 2 - size / 2}px,${r.top + r.height / 2 - size / 2}px) scale(${Math.max(r.width, 40) / size})`; };
   const mid = `translate(${(w - size) / 2}px,${(h - size) / 2}px) scale(1)`;
   veil.style.cssText = `width:${side}px;height:${side}px`;
-  drawIcon(splash, tint);
+  drawIcon(splash, tint, time);
   const src = fromEl?.isConnected && $("canvas", fromEl) || $("canvas", home);
   const visible = src.getBoundingClientRect().width > 0, runs = [];
   if (opening) {
@@ -434,6 +464,7 @@ const frame = now => {
   if (!still) time += dt;
   lenis?.raf(now); settle(now);
   const y = scrollY, mid = y + vh / 2;
+  if (os() && !still && !moving) liveIcons(now);
   if (!window.swarm) { if (flow && os()) drawFlow(now); if (y !== lastY) { updatePage(y); lastY = y; } return; }
   watch(ms);
 
